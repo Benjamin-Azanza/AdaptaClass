@@ -16,10 +16,21 @@ export function useTeacherGames() {
       setError(null);
 
       try {
-        const teacherGames = await gamesService.getTeacherGames();
+        const all = await gamesService.getTeacherGames();
+
+        // Filter to games that accept AI questions, deduplicate by title then by id
+        // (DB may have duplicate rows if seed ran before UNIQUE constraint was applied)
+        const seenTitles = new Set<string>();
+        const unique = all.filter(g => {
+          if (!g.aceitaIA) return false;
+          const key = g.title.toLowerCase().trim();
+          if (seenTitles.has(key)) return false;
+          seenTitles.add(key);
+          return true;
+        });
 
         if (mounted) {
-          setGames(teacherGames);
+          setGames(unique);
         }
       } catch (error: unknown) {
         if (mounted) {
