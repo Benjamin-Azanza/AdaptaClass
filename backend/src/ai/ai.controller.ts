@@ -20,6 +20,7 @@ import {
   GenerateQuestionsDto,
   SaveQuestionsDto,
 } from './dto/generate-questions.dto';
+import type { AuthenticatedRequest } from '../common/types/authenticated-request';
 
 // Default classification tag used when the UI no longer asks the teacher
 // to pick a `tema`. The schema column is still NOT NULL — every question
@@ -64,7 +65,7 @@ export class AiController {
   async generateQuestions(
     @UploadedFile() file: Express.Multer.File,
     @Body() dto: GenerateQuestionsDto,
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
   ) {
     if (!file) {
       throw new BadRequestException('File is required.');
@@ -85,7 +86,10 @@ export class AiController {
 
   @Post('save-questions')
   @Roles(Role.TEACHER)
-  async saveQuestions(@Body() dto: SaveQuestionsDto, @Request() req: any) {
+  async saveQuestions(
+    @Body() dto: SaveQuestionsDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const userId = req.user.sub;
     return this.aiService.saveQuestions(
       dto.tema ?? DEFAULT_TEMA,

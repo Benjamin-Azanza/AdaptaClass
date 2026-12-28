@@ -18,9 +18,12 @@ import type {
   ChatCompletionMessageParam,
 } from 'openai/resources/chat/completions';
 import * as mammoth from 'mammoth';
+import type { SaveQuestionsItemDto } from './dto/generate-questions.dto';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const pdfParse = require('pdf-parse');
+const pdfParse = require('pdf-parse') as (
+  data: Buffer,
+) => Promise<{ text: string }>;
 
 type NormalizedQuestion = {
   texto: string;
@@ -529,7 +532,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
     this.logger.warn(
       `Recovered ${matches.length} question(s) from truncated response`,
     );
-    return matches.map((m) => JSON.parse(m[0]));
+    return matches.map((m) => JSON.parse(m[0]) as unknown);
   }
 
   private validateLlmQuestions(raw: unknown[]): NormalizedQuestion[] {
@@ -576,7 +579,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
   async saveQuestions(
     tema: string,
     sourceId: string | null,
-    questions: any[],
+    questions: SaveQuestionsItemDto[],
     userId: string,
     paraleloId?: string,
   ) {

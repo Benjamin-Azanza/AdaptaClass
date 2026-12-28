@@ -17,6 +17,7 @@ import { PusherModule } from './pusher/pusher.module';
 import { AdaptaGModule } from './adapta-g/adapta-g.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { CsrfGuard } from './common/security/csrf.guard';
+import { resolve } from 'path';
 
 @Module({
   imports: [
@@ -31,9 +32,9 @@ import { CsrfGuard } from './common/security/csrf.guard';
       // `backend/dist/`). The first path that exists wins. Process.cwd()
       // fallback covers running from `backend/` directly.
       envFilePath: [
-        require('path').resolve(__dirname, '../../../.env'), // backend/dist/src → repo root
-        require('path').resolve(__dirname, '../../.env'), // backend/dist or backend/src → repo root (legacy / direct ts-node)
-        require('path').resolve(process.cwd(), '..', '.env'), // cwd=backend → repo root
+        resolve(__dirname, '../../../.env'), // backend/dist/src → repo root
+        resolve(__dirname, '../../.env'), // backend/dist or backend/src → repo root (legacy / direct ts-node)
+        resolve(process.cwd(), '..', '.env'), // cwd=backend → repo root
       ],
       validationSchema: Joi.object({
         DATABASE_URL: Joi.string().required(),

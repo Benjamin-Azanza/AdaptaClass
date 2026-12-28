@@ -11,6 +11,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '@prisma/client';
+import type { AuthenticatedRequest } from '../common/types/authenticated-request';
 
 @Controller('notifications')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -19,13 +20,16 @@ export class NotificationsController {
 
   @Get('pending')
   @Roles(Role.STUDENT)
-  async getPending(@Request() req: any) {
+  async getPending(@Request() req: AuthenticatedRequest) {
     return this.notificationsService.getPending(req.user.sub);
   }
 
   @Patch(':id/read')
   @Roles(Role.STUDENT)
-  async markAsRead(@Param('id') id: string, @Request() req: any) {
+  async markAsRead(
+    @Param('id') id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
     return this.notificationsService.markAsRead(id, req.user.sub);
   }
 }

@@ -8,6 +8,10 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { ACCESS_COOKIE, parseCookies } from '../../common/security/cookies';
+import type {
+  AuthenticatedRequest,
+  JwtPayload,
+} from '../../common/types/authenticated-request';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -25,10 +29,10 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
         secret: this.configService.get<string>('JWT_SECRET'),
       });
-      (request as unknown as { user: unknown }).user = payload;
+      (request as AuthenticatedRequest).user = payload;
     } catch {
       throw new UnauthorizedException('Token inválido o expirado');
     }

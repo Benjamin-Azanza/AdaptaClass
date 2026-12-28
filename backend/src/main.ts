@@ -1,8 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
+import type { Express, NextFunction, Request, Response } from 'express';
 
-let cachedApp: any;
+let cachedApp: Express | undefined;
 
 function buildCorsOrigins(): boolean | string[] | RegExp[] {
   // In production we require an explicit FRONTEND_URL allowlist (comma-separated).
@@ -40,7 +41,7 @@ function buildCorsOrigins(): boolean | string[] | RegExp[] {
   /* eslint-enable security/detect-unsafe-regex, security/detect-non-literal-regexp */
 }
 
-async function bootstrap() {
+async function bootstrap(): Promise<Express> {
   if (!cachedApp) {
     const app = await NestFactory.create(AppModule);
 
@@ -51,7 +52,7 @@ async function bootstrap() {
     });
 
     // Defense-in-depth security headers (helmet equivalent — no extra dep).
-    app.use((_req: any, res: any, next: () => void) => {
+    app.use((_req: Request, res: Response, next: NextFunction) => {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -80,20 +81,20 @@ async function bootstrap() {
     configureApp(app);
 
     await app.init();
-    cachedApp = app.getHttpAdapter().getInstance();
+    cachedApp = app.getHttpAdapter().getInstance() as Express;
   }
   return cachedApp;
 }
 
 // Vercel Serverless Function export
-export default async function (req: any, res: any) {
+export default async function (req: Request, res: Response) {
   const app = await bootstrap();
   app(req, res);
 }
 
 // Local dev execution
 if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
-  bootstrap().then((appInstance: any) => {
+  bootstrap().then((appInstance) => {
     const port = process.env.PORT ?? 3000;
     appInstance.listen(Number(port), '0.0.0.0', () => {
       console.log(`🚀 Backend running locally on http://0.0.0.0:${port}/api`);

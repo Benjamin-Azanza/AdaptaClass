@@ -56,7 +56,7 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(204)
-  async logout(@Res({ passthrough: true }) res: Response) {
+  logout(@Res({ passthrough: true }) res: Response) {
     clearAuthCookies(res);
     res.setHeader('Cache-Control', 'no-store');
   }

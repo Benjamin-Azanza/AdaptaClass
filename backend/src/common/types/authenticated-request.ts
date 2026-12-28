@@ -1,3 +1,4 @@
+import type { Role } from '@prisma/client';
 import type { Request } from 'express';
 
 /**
@@ -8,7 +9,7 @@ import type { Request } from 'express';
 export interface JwtPayload {
   sub: string;
   email: string;
-  role: string;
+  role: Role;
 }
 
 export interface AuthenticatedRequest extends Request {

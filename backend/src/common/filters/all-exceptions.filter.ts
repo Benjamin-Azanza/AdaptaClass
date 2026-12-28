@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 
 /**
  * Global exception filter: prevents stack traces or internal error shapes
@@ -17,8 +18,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
-    const response = ctx.getResponse<any>();
-    const request = ctx.getRequest<any>();
+    const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
     const isProd = process.env.NODE_ENV === 'production';
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
@@ -31,7 +32,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof body === 'string') {
         clientMessage = body;
       } else if (body && typeof body === 'object') {
-        const b = body as Record<string, any>;
+        const b = body as { message?: string | string[]; error?: string };
         clientMessage = b.message ?? exception.message;
         clientError = b.error ?? clientError;
       }

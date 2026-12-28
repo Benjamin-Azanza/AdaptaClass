@@ -166,7 +166,9 @@ export class AdaptaGService {
           // hacky, but safe since config is known.
           const games = await this.prisma.game.findMany();
           game = games.find(
-            (g) => (g.config_default as any)?.rutaJuego === room.miniGameRoute,
+            (g) =>
+              (g.config_default as { rutaJuego?: string } | null)?.rutaJuego ===
+              room.miniGameRoute,
           );
         }
         if (!game) {

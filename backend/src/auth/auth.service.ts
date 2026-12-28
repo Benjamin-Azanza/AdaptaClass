@@ -3,7 +3,11 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
-import { Role } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
+
+type UserWithProfile = Prisma.UserGetPayload<{
+  include: { teacher: true; student: true };
+}>;
 
 @Injectable()
 export class AuthService {
@@ -112,7 +116,7 @@ export class AuthService {
     });
   }
 
-  getAuthResponse(user: any) {
+  getAuthResponse(user: UserWithProfile) {
     const payload = { sub: user.id, email: user.email, role: user.role };
     const token = this.jwtService.sign(payload);
 
@@ -142,7 +146,7 @@ export class AuthService {
    * Includes the gamification fields (`puntos_xp`, `racha_dias`) so the
    * student dashboard can render real progress instead of placeholders.
    */
-  private toAuthUser(user: any) {
+  private toAuthUser(user: UserWithProfile) {
     return {
       id: user.id,
       email: user.email,

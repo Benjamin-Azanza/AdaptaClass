@@ -15,6 +15,7 @@ import { Role } from '@prisma/client';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { HeartbeatDto } from './dto/heartbeat.dto';
 import { AttemptDto } from './dto/attempt.dto';
+import type { AuthenticatedRequest } from '../common/types/authenticated-request';
 
 @Controller('game-sessions')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -23,13 +24,19 @@ export class GameSessionsController {
 
   @Post()
   @Roles(Role.STUDENT)
-  async createSession(@Body() dto: CreateSessionDto, @Request() req: any) {
+  async createSession(
+    @Body() dto: CreateSessionDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     return this.gameSessionsService.createSession(dto, req.user.sub);
   }
 
   @Get(':id')
   @Roles(Role.STUDENT)
-  async getSession(@Param('id') id: string, @Request() req: any) {
+  async getSession(
+    @Param('id') id: string,
+    @Request() req: AuthenticatedRequest,
+  ) {
     return this.gameSessionsService.findOne(id, req.user.sub);
   }
 
@@ -38,7 +45,7 @@ export class GameSessionsController {
   async processHeartbeat(
     @Param('id') id: string,
     @Body() dto: HeartbeatDto,
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
   ) {
     return this.gameSessionsService.processHeartbeat(id, dto, req.user.sub);
   }
@@ -48,7 +55,7 @@ export class GameSessionsController {
   async registerAttempt(
     @Param('id') id: string,
     @Body() dto: AttemptDto,
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
   ) {
     return this.gameSessionsService.registerAttempt(id, dto, req.user.sub);
   }
