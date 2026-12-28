@@ -81,7 +81,7 @@ export class AdaptaGController {
     @Param('pin') pin: string,
     @Body() dto: MiniGameTickDto,
   ) {
-    return this.adaptaGService.miniGameTick(pin, req.user.sub, dto.points);
+    return this.adaptaGService.miniGameTick(pin, req.user.sub, dto);
   }
 
   @Post(':pin/start-question')

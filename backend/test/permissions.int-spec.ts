@@ -303,7 +303,7 @@ describe('permissions', () => {
       'student',
       'post',
       (s) => `/game-sessions/${s.session.id}/attempt`,
-      (s) => ({ question_id: s.question.id, correcta: true }),
+      (s) => ({ question_id: s.question.id, answer: '1' }),
     ],
     [
       'notification',
@@ -335,7 +335,7 @@ describe('permissions', () => {
     await as(mine.student)(
       'post',
       `/game-sessions/${mine.session.id}/attempt`,
-      { question_id: theirs.question.id, correcta: true },
+      { question_id: theirs.question.id, answer: '1' },
     ).expect(404);
 
     expect(await ctx.prisma.questionAttempt.count()).toBe(0);
@@ -432,12 +432,13 @@ describe('permissions', () => {
 
     it('only takes points and answers from players', async () => {
       await join(mine.student).expect(201);
+      const tick = { question_id: mine.question.id, answer: '1' };
       const send = (actor: Actor, step: string, body: object) =>
         as(actor)('post', `/adapta-g/${pin}/${step}`, body);
       await as(mine.teacher)('post', `/adapta-g/${pin}/start-minigame`);
 
-      await send(theirs.student, 'minigame-tick', { points: 100 }).expect(404);
-      await send(mine.student, 'minigame-tick', { points: 100 }).expect(201);
+      await send(theirs.student, 'minigame-tick', tick).expect(404);
+      await send(mine.student, 'minigame-tick', tick).expect(201);
 
       await as(mine.teacher)('post', `/adapta-g/${pin}/start-question`);
       await send(theirs.student, 'answer', { answerIndex: 0 }).expect(404);
@@ -445,9 +446,8 @@ describe('permissions', () => {
     });
 
     it.each([
-      ['minigame-tick', { points: '100' }],
-      ['minigame-tick', { points: -1 }],
-      ['minigame-tick', { points: 101 }],
+      ['minigame-tick', { points: 100 }],
+      ['minigame-tick', { question_id: 'no', answer: 'x'.repeat(201) }],
       ['answer', { answerIndex: 4 }],
       ['answer', {}],
     ])('rejects %s with %j', async (step, body) => {

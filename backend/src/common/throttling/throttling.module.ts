@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerModuleOptions } from '@nestjs/throttler';
 import Redis from 'ioredis';
+import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { normalizeEmail } from '../normalize-email';
 import { RedisThrottlerStorage } from './redis-throttler.storage';
 
@@ -15,6 +16,11 @@ function accountTracker(req: Record<string, unknown>): string {
   const { ip, body } = req as { ip?: string; body?: { email?: unknown } };
   const email = body?.email;
   return `${ip}|${typeof email === 'string' ? normalizeEmail(email) : ''}`;
+}
+
+// Behind JwtAuthGuard. Per user, because a school shares one address.
+function userTracker(req: Record<string, unknown>): string {
+  return (req as unknown as AuthenticatedRequest).user.sub;
 }
 
 /** ThrottlerModule is global, so importing this once serves every guard. */
@@ -37,6 +43,13 @@ function accountTracker(req: Record<string, unknown>): string {
             },
             // Much higher: a school shares a single address.
             { name: 'auth-ip', ttl: AUTH_WINDOW, limit: 200 },
+            // Classroom codes are short enough to guess without a limit.
+            {
+              name: 'join',
+              ttl: AUTH_WINDOW,
+              limit: 10,
+              getTracker: userTracker,
+            },
           ],
         };
         const url = config.get<string>('REDIS_URL');

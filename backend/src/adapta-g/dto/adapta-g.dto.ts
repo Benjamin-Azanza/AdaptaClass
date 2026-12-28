@@ -9,11 +9,12 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { OPTIONS_PER_QUESTION } from '../../questions/question-rules';
+import {
+  MAX_OPCION_LEN,
+  OPTIONS_PER_QUESTION,
+} from '../../questions/question-rules';
 
 const MAX_ROOM_QUESTIONS = 200;
-/** The minigames report every hit with this value. */
-const MAX_TICK_POINTS = 100;
 
 export class CreateRoomDto {
   @IsInt()
@@ -48,10 +49,12 @@ export class CreateRoomDto {
 }
 
 export class MiniGameTickDto {
-  @IsInt()
-  @Min(0)
-  @Max(MAX_TICK_POINTS)
-  points: number;
+  @IsUUID()
+  question_id: string;
+
+  @IsString()
+  @MaxLength(MAX_OPCION_LEN)
+  answer: string;
 }
 
 export class AnswerDto {

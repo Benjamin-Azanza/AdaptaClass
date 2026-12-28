@@ -170,14 +170,19 @@ export class AuthService {
         // Daily login bonus: +10 base, +5 per full week of streak, capped
         // at +50. Awarded once per day (gated by the date check above).
         streakBonusXp = Math.min(10 + 5 * Math.floor(newRacha / 7), 50);
-        await this.prisma.student.update({
-          where: { user_id: user.id },
+        // Conditional on the date read above: two logins at once pay once.
+        const { count } = await this.prisma.student.updateMany({
+          where: {
+            user_id: user.id,
+            last_login_date: user.student.last_login_date,
+          },
           data: {
             racha_dias: newRacha,
             last_login_date: todayAnchor,
             puntos_xp: { increment: streakBonusXp },
           },
         });
+        if (!count) streakBonusXp = 0;
       }
     }
 

@@ -170,14 +170,14 @@ export function useGameSession(buildGame: BuildGame) {
     };
 
     const handleAnswer = (e: Event) => {
-      const customEvent = e as CustomEvent<{ question_id: string; correct: boolean }>;
-      const { question_id, correct } = customEvent.detail;
+      const customEvent = e as CustomEvent<{ question_id: string; answer: string; correct: boolean }>;
+      const { question_id, answer, correct } = customEvent.detail;
 
       // MINIGAME INTEGRATION: If playing inside Adapta-G, report score
-      if (adaptaPin && correct) {
+      if (adaptaPin && question_id) {
         // We use dynamic import to avoid circular dependencies if any, or just import it at top
         import('../services/adapta-g.service').then(({ adaptaGService }) => {
-          adaptaGService.miniGameTick(adaptaPin, 100).catch(err => console.error('MiniGameTick Error', err));
+          adaptaGService.miniGameTick(adaptaPin, question_id, answer).catch(err => console.error('MiniGameTick Error', err));
         });
       }
 
@@ -196,7 +196,7 @@ export function useGameSession(buildGame: BuildGame) {
 
       api.post(`/game-sessions/${sessionIdRef.current}/attempt`, {
         question_id,
-        correcta: correct,
+        answer,
       })
         .then(() => {
           // Backend recalculated mission progress; nudge the in-game overlay.

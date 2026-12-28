@@ -572,7 +572,7 @@ export default class GameScene extends Phaser.Scene {
                     
                     const isCorrect = i === qData.answer;
                     if (qData && qData.id) {
-                        window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: qData.id, correct: isCorrect } }));
+                        window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: qData.id, answer: qData.options[i], correct: isCorrect } }));
                     }
 
                     if (isCorrect) {

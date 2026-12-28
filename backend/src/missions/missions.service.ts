@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { countCorrectAnswers } from '../game-sessions/attempts';
 import { PrismaService } from '../prisma/prisma.service';
 import { MissionType } from '@prisma/client';
 import { CreateMissionDto } from './dto/create-mission.dto';
@@ -283,13 +284,17 @@ export class MissionsService {
       });
 
       if (!progress) {
-        progress = await this.prisma.studentMissionProgress.create({
-          data: {
-            student_id: studentId,
-            mission_id: mission.id,
-            current_value: 0,
-            completado: false,
-            xp_otorgado: false,
+        // A simultaneous request may create it too: skip the duplicate.
+        await this.prisma.studentMissionProgress.createMany({
+          data: [{ student_id: studentId, mission_id: mission.id }],
+          skipDuplicates: true,
+        });
+        progress = await this.prisma.studentMissionProgress.findUniqueOrThrow({
+          where: {
+            student_id_mission_id: {
+              student_id: studentId,
+              mission_id: mission.id,
+            },
           },
         });
       }
@@ -321,13 +326,11 @@ export class MissionsService {
         });
         currentValue = new Set(sessions.map((s) => s.game_id)).size;
       } else if (mission.tipo === MissionType.ANSWER_CORRECT) {
-        currentValue = await this.prisma.questionAttempt.count({
-          where: {
-            student_id: studentId,
-            correcta: true,
-            answered_at: { gte: mission.created_at },
-          },
-        });
+        currentValue = await countCorrectAnswers(
+          this.prisma,
+          studentId,
+          mission.created_at,
+        );
       }
 
       const isCompleted = currentValue >= mission.goal_value;
@@ -341,37 +344,35 @@ export class MissionsService {
             completado: true,
             completed_at: progress.completed_at || new Date(),
           }),
-          ...(shouldGrantXp && {
-            xp_otorgado: true,
-          }),
         },
       });
 
       if (shouldGrantXp) {
-        // Use the mission's configured reward (defaults to 100 in the
-        // schema for back-compat) so a tougher mission can actually pay
-        // out more than a 15-minute warm-up.
-        const reward = mission.xp_reward;
-        await this.prisma.student.update({
-          where: { user_id: studentId },
-          data: {
-            puntos_xp: { increment: reward },
-          },
-        });
-
-        // Confirm the completion to the student via the notifications bell.
-        // Fires exactly once per mission (gated by the same xp_otorgado flag).
+        // Only the request that flips the flag pays, so the reward is given
+        // once however many arrive together.
         const goalLabelMap: Record<MissionType, string> = {
           [MissionType.PLAY_TIME]: `${mission.goal_value} minutos de juego`,
           [MissionType.PLAY_DISTINCT]: `${mission.goal_value} juegos distintos`,
           [MissionType.ANSWER_CORRECT]: `${mission.goal_value} respuestas correctas`,
         };
-        await this.prisma.notification.create({
-          data: {
-            student_id: studentId,
-            mission_id: mission.id,
-            mensaje: `¡Misión completada! Ganaste ${reward} XP por lograr ${goalLabelMap[mission.tipo]}.`,
-          },
+        const reward = mission.xp_reward;
+        await this.prisma.$transaction(async (tx) => {
+          const { count } = await tx.studentMissionProgress.updateMany({
+            where: { id: progress.id, xp_otorgado: false },
+            data: { xp_otorgado: true },
+          });
+          if (!count) return;
+          await tx.student.update({
+            where: { user_id: studentId },
+            data: { puntos_xp: { increment: reward } },
+          });
+          await tx.notification.create({
+            data: {
+              student_id: studentId,
+              mission_id: mission.id,
+              mensaje: `¡Misión completada! Ganaste ${reward} XP por lograr ${goalLabelMap[mission.tipo]}.`,
+            },
+          });
         });
       }
     }

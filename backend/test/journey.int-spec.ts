@@ -93,7 +93,7 @@ describe('register, join a classroom, answer and see progress', () => {
     ).body as { id: string };
     await student
       .post(`/api/game-sessions/${session.id}/attempt`)
-      .send({ question_id: question.id, correcta: true })
+      .send({ question_id: question.id, answer: '4' })
       .expect(201);
 
     const mine = (await student.get('/api/missions/my').expect(200)).body as {

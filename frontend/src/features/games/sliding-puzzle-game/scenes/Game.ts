@@ -758,7 +758,7 @@ export default class Game extends Phaser.Scene
                 window.dispatchEvent(
                     new CustomEvent('game:answer', {
                         detail: {
-                            question_id: qData.id,
+                            question_id: qData.id, answer: options[i],
                             correct
                         }
                     })

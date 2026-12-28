@@ -48,8 +48,8 @@ export const adaptaGService = {
   startMiniGame: (pin: string) =>
     api.post(`/adapta-g/${pin}/start-minigame`),
 
-  miniGameTick: (pin: string, points: number) =>
-    api.post(`/adapta-g/${pin}/minigame-tick`, { points }),
+  miniGameTick: (pin: string, question_id: string, answer: string) =>
+    api.post(`/adapta-g/${pin}/minigame-tick`, { question_id, answer }),
 
   startNextQuestion: (pin: string) => 
     api.post(`/adapta-g/${pin}/start-question`),

@@ -72,6 +72,8 @@ model User {
 }
 
 model Student {
+  /// Play time up to here is already credited.
+  tiempo_contado_hasta DateTime?
   user_id         String    @id
   nombre          String
   puntos_xp       Int       @default(0)

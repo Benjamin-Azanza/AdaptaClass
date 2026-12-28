@@ -402,6 +402,7 @@ export class Play extends Phaser.Scene
         const options = [...qData.options];
         const correctString = options[qData.answer];
         Phaser.Utils.Array.Shuffle(options);
+        this.shownOptions = options;
         const correctIndex = options.indexOf(correctString);
 
         const cx = 400;
@@ -462,7 +463,7 @@ export class Play extends Phaser.Scene
 
         const correct = selectedIndex === correctIndex;
         if (qData && qData.id) {
-            window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: qData.id, correct } }));
+            window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: qData.id, answer: this.shownOptions[selectedIndex], correct } }));
         }
         btnGfx.clear();
         btnGfx.fillStyle(correct ? 0x166534 : 0x7f1d1d, 0.95);

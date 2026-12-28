@@ -1,6 +1,7 @@
 import {
   IsEnum,
   IsInt,
+  IsISO8601,
   IsOptional,
   IsString,
   IsUUID,
@@ -21,7 +22,7 @@ export class CreateMissionDto {
   @Min(1)
   goal_value: number;
 
-  @IsString()
+  @IsISO8601({ strict: true })
   fecha_limite: string;
 
   /**

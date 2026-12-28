@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { countCorrectAnswers } from '../game-sessions/attempts';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Minimum answered questions in a single session for the "perfect game"
@@ -42,17 +43,20 @@ export class AchievementsService {
       if (!unlocked) continue;
 
       try {
-        await this.prisma.studentAchievement.create({
-          data: {
-            student_id: studentId,
-            achievement_id: achievement.id,
-            xp_gained: achievement.xp_reward,
-          },
-        });
-        await this.prisma.student.update({
-          where: { user_id: studentId },
-          data: { puntos_xp: { increment: achievement.xp_reward } },
-        });
+        // Together: the unique constraint also undoes the XP of a duplicate.
+        await this.prisma.$transaction([
+          this.prisma.studentAchievement.create({
+            data: {
+              student_id: studentId,
+              achievement_id: achievement.id,
+              xp_gained: achievement.xp_reward,
+            },
+          }),
+          this.prisma.student.update({
+            where: { user_id: studentId },
+            data: { puntos_xp: { increment: achievement.xp_reward } },
+          }),
+        ]);
       } catch (err) {
         // Unique constraint (P2002) → another concurrent call already
         // unlocked it. Ignore so we never double-grant XP.
@@ -151,9 +155,7 @@ export class AchievementsService {
 
       case 'ANSWER_50':
         return (
-          (await this.prisma.questionAttempt.count({
-            where: { student_id: studentId, correcta: true },
-          })) >= ANSWER_50_GOAL
+          (await countCorrectAnswers(this.prisma, studentId)) >= ANSWER_50_GOAL
         );
 
       default:

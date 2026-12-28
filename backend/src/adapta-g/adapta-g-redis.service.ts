@@ -13,6 +13,8 @@ export interface AdaptaGPlayerState {
   money: number;
   streak: number;
   currentQuestionIndex: number; // For asynchronous 'Dinero' mode
+  /** Minigame questions that already gave points. */
+  answeredInGame?: string[];
   gameSessionId: string; // To link QuestionAttempt
 }
 
