@@ -1,7 +1,6 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { configureApp } from './app.setup';
 
 let cachedApp: any;
 
@@ -78,19 +77,7 @@ async function bootstrap() {
       next();
     });
 
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-        // Hide raw class-validator errors in production responses.
-        disableErrorMessages: process.env.NODE_ENV === 'production',
-      }),
-    );
-
-    app.useGlobalFilters(new AllExceptionsFilter());
-
-    app.setGlobalPrefix('api');
+    configureApp(app);
 
     await app.init();
     cachedApp = app.getHttpAdapter().getInstance();
