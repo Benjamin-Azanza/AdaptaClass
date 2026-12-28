@@ -26,7 +26,10 @@ export class GamesService {
     const paralelo = await this.prisma.paralelo.findUnique({
       where: { id: student.paralelo_id },
     });
-    return { teacherId: paralelo?.teacher_id ?? null, paraleloId: student.paralelo_id };
+    return {
+      teacherId: paralelo?.teacher_id ?? null,
+      paraleloId: student.paralelo_id,
+    };
   }
 
   /**
@@ -74,7 +77,9 @@ export class GamesService {
     const teacherId = context.teacherId;
     const paraleloId = context.paraleloId;
 
-    const games = await this.prisma.game.findMany({ orderBy: { titulo: 'asc' } });
+    const games = await this.prisma.game.findMany({
+      orderBy: { titulo: 'asc' },
+    });
 
     let questionsCount = 0;
     if (teacherId) {

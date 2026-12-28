@@ -18,7 +18,9 @@ const MAX_NAME_LEN = 80;
 export class RegisterDto {
   @IsString({ message: 'El nombre es requerido' })
   @IsNotEmpty({ message: 'El nombre no puede estar vacío' })
-  @MaxLength(MAX_NAME_LEN, { message: `El nombre no puede superar ${MAX_NAME_LEN} caracteres` })
+  @MaxLength(MAX_NAME_LEN, {
+    message: `El nombre no puede superar ${MAX_NAME_LEN} caracteres`,
+  })
   nombre: string;
 
   @IsEmail({}, { message: 'Ingresa un correo electrónico válido' })

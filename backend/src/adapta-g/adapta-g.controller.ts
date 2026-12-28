@@ -1,4 +1,12 @@
-import { Controller, Post, Get, Body, Param, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Param,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { AdaptaGService } from './adapta-g.service';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -40,19 +48,17 @@ export class AdaptaGController {
 
   @Post(':pin/join')
   @Roles(Role.STUDENT)
-  async joinRoom(
-    @Request() req: any,
-    @Param('pin') pin: string,
-  ) {
-    return this.adaptaGService.joinRoom(pin, req.user.nombre || req.user.email, req.user.sub);
+  async joinRoom(@Request() req: any, @Param('pin') pin: string) {
+    return this.adaptaGService.joinRoom(
+      pin,
+      req.user.nombre || req.user.email,
+      req.user.sub,
+    );
   }
 
   @Post(':pin/start-minigame')
   @Roles(Role.TEACHER)
-  async startMiniGame(
-    @Request() req: any,
-    @Param('pin') pin: string,
-  ) {
+  async startMiniGame(@Request() req: any, @Param('pin') pin: string) {
     return this.adaptaGService.startMiniGame(pin, req.user.sub);
   }
 
@@ -68,10 +74,7 @@ export class AdaptaGController {
 
   @Post(':pin/start-question')
   @Roles(Role.TEACHER)
-  async startQuestion(
-    @Request() req: any,
-    @Param('pin') pin: string,
-  ) {
+  async startQuestion(@Request() req: any, @Param('pin') pin: string) {
     return this.adaptaGService.startNextQuestion(pin, req.user.sub);
   }
 

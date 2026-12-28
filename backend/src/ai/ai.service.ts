@@ -246,7 +246,9 @@ export class AiService {
       this.configService.get<string>('AI_MODEL') || 'llama-3.3-70b-versatile';
 
     const contextPart =
-      context && context.trim() ? `\nConsideración extra: ${context.trim()}` : '';
+      context && context.trim()
+        ? `\nConsideración extra: ${context.trim()}`
+        : '';
     const prompt = `Genera ${amount} preguntas de opción múltiple para niños de 8-10 años (3ro-5to EGB), nivel ${difficulty}, basadas SOLO en este texto:
 
 """

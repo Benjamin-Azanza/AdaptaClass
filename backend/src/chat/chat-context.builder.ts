@@ -34,8 +34,6 @@ import { sanitizeForPrompt } from '../common/security/prompt-sanitize';
  *      data we surface are the missions, which are shared by design.
  */
 
-
-
 const MISSION_LABEL: Record<MissionType, (goal: number) => string> = {
   PLAY_TIME: (g) => `jugar ${g} minutos`,
   PLAY_DISTINCT: (g) => `probar ${g} juegos distintos`,
@@ -356,4 +354,3 @@ export class ChatContextBuilder {
     return lines.join('\n');
   }
 }
-

@@ -20,13 +20,17 @@ export class PusherService {
     if (this.appId && this.key && this.secret && this.cluster) {
       this.logger.log(`Pusher initialized for cluster ${this.cluster}`);
     } else {
-      this.logger.warn('Pusher credentials not found in env. Real-time events will not be sent.');
+      this.logger.warn(
+        'Pusher credentials not found in env. Real-time events will not be sent.',
+      );
     }
   }
 
   async triggerEvent(channel: string, event: string, data: unknown) {
     if (!this.appId || !this.key || !this.secret || !this.cluster) {
-      this.logger.debug(`Pusher mock: event "${event}" on channel "${channel}" (no credentials).`);
+      this.logger.debug(
+        `Pusher mock: event "${event}" on channel "${channel}" (no credentials).`,
+      );
       return;
     }
 
@@ -67,7 +71,9 @@ export class PusherService {
       });
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Error triggering Pusher event on channel ${channel}: ${msg}`);
+      this.logger.error(
+        `Error triggering Pusher event on channel ${channel}: ${msg}`,
+      );
     }
   }
 }

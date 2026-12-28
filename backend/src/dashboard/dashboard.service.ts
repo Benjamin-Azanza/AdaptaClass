@@ -305,7 +305,8 @@ export class DashboardService {
     const sourceCount = new Map<string, number>();
     for (const g of sourceGroups) sourceCount.set(g.teacher_id, g._count.id);
     const questionCount = new Map<string, number>();
-    for (const g of questionGroups) questionCount.set(g.teacher_id, g._count.id);
+    for (const g of questionGroups)
+      questionCount.set(g.teacher_id, g._count.id);
     const iaAdopcion = teachers
       .map((t) => ({
         teacher_id: t.user_id,

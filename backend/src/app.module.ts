@@ -32,7 +32,7 @@ import { CsrfGuard } from './common/security/csrf.guard';
       // fallback covers running from `backend/` directly.
       envFilePath: [
         require('path').resolve(__dirname, '../../../.env'), // backend/dist/src → repo root
-        require('path').resolve(__dirname, '../../.env'),    // backend/dist or backend/src → repo root (legacy / direct ts-node)
+        require('path').resolve(__dirname, '../../.env'), // backend/dist or backend/src → repo root (legacy / direct ts-node)
         require('path').resolve(process.cwd(), '..', '.env'), // cwd=backend → repo root
       ],
       validationSchema: Joi.object({

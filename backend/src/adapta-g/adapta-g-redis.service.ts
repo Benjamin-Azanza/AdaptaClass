@@ -61,7 +61,9 @@ export class AdaptaGRedisService implements OnModuleDestroy {
     const url = this.config.get<string>('REDIS_K_URL');
     if (!url) {
       this.client = null;
-      this.logger.warn('REDIS_K_URL no está configurada — Adapta-G usará la memoria local (solo para pruebas).');
+      this.logger.warn(
+        'REDIS_K_URL no está configurada — Adapta-G usará la memoria local (solo para pruebas).',
+      );
       return;
     }
     this.client = new Redis(url, {
@@ -87,7 +89,12 @@ export class AdaptaGRedisService implements OnModuleDestroy {
       return;
     }
     try {
-      await this.client.set(this.roomKey(pin), JSON.stringify(state), 'EX', ROOM_TTL_SECONDS);
+      await this.client.set(
+        this.roomKey(pin),
+        JSON.stringify(state),
+        'EX',
+        ROOM_TTL_SECONDS,
+      );
     } catch (err) {
       this.logger.warn(`Failed to save room ${pin}: ${err}`);
     }

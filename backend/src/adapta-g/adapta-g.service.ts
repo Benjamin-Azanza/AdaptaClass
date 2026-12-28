@@ -1,6 +1,14 @@
-import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Logger,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { AdaptaGRedisService, AdaptaGRoomState } from './adapta-g-redis.service';
+import {
+  AdaptaGRedisService,
+  AdaptaGRoomState,
+} from './adapta-g-redis.service';
 import { PusherService } from '../pusher/pusher.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -44,7 +52,9 @@ export class AdaptaGService {
     }
 
     const normalize = (q: (typeof allQuestions)[number]) => {
-      const opciones = Array.isArray(q.opciones) ? (q.opciones as string[]) : [];
+      const opciones = Array.isArray(q.opciones)
+        ? (q.opciones as string[])
+        : [];
       const correctIndex = opciones.indexOf(q.respuesta_correcta);
       return {
         id: q.id,
@@ -58,7 +68,10 @@ export class AdaptaGService {
 
     // Clamp both counts to what's actually available, drawing the minigame
     // slice first and the kahoot slice from the remainder so they never overlap.
-    const safeGameCount = Math.max(0, Math.min(gameQuestionCount, shuffled.length));
+    const safeGameCount = Math.max(
+      0,
+      Math.min(gameQuestionCount, shuffled.length),
+    );
     const safeKahootCount = Math.max(
       0,
       Math.min(questionCount, shuffled.length - safeGameCount),
@@ -100,17 +113,17 @@ export class AdaptaGService {
   async getRoomState(pin: string) {
     const room = await this.redisService.getRoom(pin);
     if (!room) throw new NotFoundException('Sala no encontrada');
-    
-    const safeQuestions = room.questions.map(q => ({
+
+    const safeQuestions = room.questions.map((q) => ({
       index: q.index,
       texto: q.texto,
-      opciones: q.opciones
+      opciones: q.opciones,
     }));
 
     // Minigame questions carry the correct answer because the Phaser scene
     // scores locally (same contract as GET /games/:id/questions). They're a
     // disjoint set from the kahoot questions, so this doesn't leak answers.
-    const gameQuestions = (room.gameQuestions ?? []).map(q => ({
+    const gameQuestions = (room.gameQuestions ?? []).map((q) => ({
       id: q.id,
       index: q.index,
       texto: q.texto,
@@ -130,15 +143,19 @@ export class AdaptaGService {
       answeredBy: room.answeredBy,
       totalQuestions: room.questions.length,
       gameQuestions, // empty unless the teacher enabled questions in the minigame
-      currentQuestion: room.state === 'PLAYING' ? safeQuestions[room.currentQuestionIndex] : null,
-      safeQuestions: room.mode === 'DINERO' ? safeQuestions : undefined // Dinero mode needs all questions client-side
+      currentQuestion:
+        room.state === 'PLAYING'
+          ? safeQuestions[room.currentQuestionIndex]
+          : null,
+      safeQuestions: room.mode === 'DINERO' ? safeQuestions : undefined, // Dinero mode needs all questions client-side
     };
   }
 
   async joinRoom(pin: string, studentName: string, studentId: string) {
     const room = await this.redisService.getRoom(pin);
     if (!room) throw new NotFoundException('Sala no encontrada');
-    if (room.state !== 'LOBBY') throw new BadRequestException('La partida ya ha comenzado');
+    if (room.state !== 'LOBBY')
+      throw new BadRequestException('La partida ya ha comenzado');
 
     if (!room.players[studentId]) {
       const sessionId = randomUUID();
@@ -148,12 +165,14 @@ export class AdaptaGService {
           // This relies on finding the game by its default config. It's a bit
           // hacky, but safe since config is known.
           const games = await this.prisma.game.findMany();
-          game = games.find(g => (g.config_default as any)?.rutaJuego === room.miniGameRoute);
+          game = games.find(
+            (g) => (g.config_default as any)?.rutaJuego === room.miniGameRoute,
+          );
         }
         if (!game) {
           game = await this.prisma.game.findFirst(); // Fallback
         }
-        
+
         if (game) {
           await this.prisma.gameSession.create({
             data: {
@@ -163,27 +182,30 @@ export class AdaptaGService {
               minutos_jugados: 0,
               preguntas_correctas: 0,
               preguntas_intentadas: 0,
-            }
+            },
           });
         }
       } catch (err) {
-        this.logger.error(`Failed to create GameSession for student ${studentId}`, err);
+        this.logger.error(
+          `Failed to create GameSession for student ${studentId}`,
+          err,
+        );
       }
 
-      room.players[studentId] = { 
-        name: studentName, 
-        score: 0, 
-        money: 0, 
-        streak: 0, 
+      room.players[studentId] = {
+        name: studentName,
+        score: 0,
+        money: 0,
+        streak: 0,
         currentQuestionIndex: 0,
-        gameSessionId: sessionId
+        gameSessionId: sessionId,
       };
       await this.redisService.saveRoom(pin, room);
-      
+
       await this.pusherService.triggerEvent(`room-${pin}`, 'player-joined', {
         id: studentId,
         name: studentName,
-        totalPlayers: Object.keys(room.players).length
+        totalPlayers: Object.keys(room.players).length,
       });
     }
 
@@ -193,8 +215,10 @@ export class AdaptaGService {
   async startMiniGame(pin: string, teacherId: string) {
     const room = await this.redisService.getRoom(pin);
     if (!room) throw new NotFoundException('Sala no encontrada');
-    if (room.teacherId !== teacherId) throw new BadRequestException('No eres el dueño de esta sala');
-    if (!room.miniGameRoute) throw new BadRequestException('No hay minijuego configurado');
+    if (room.teacherId !== teacherId)
+      throw new BadRequestException('No eres el dueño de esta sala');
+    if (!room.miniGameRoute)
+      throw new BadRequestException('No hay minijuego configurado');
 
     room.state = 'MINIGAME';
     room.miniGameStartedAt = Date.now();
@@ -202,7 +226,7 @@ export class AdaptaGService {
 
     await this.pusherService.triggerEvent(`room-${pin}`, 'minigame-started', {
       startedAt: room.miniGameStartedAt,
-      duration: room.miniGameDuration
+      duration: room.miniGameDuration,
     });
 
     return { state: 'MINIGAME' };
@@ -219,13 +243,17 @@ export class AdaptaGService {
         room.players[studentId].score += points;
       }
       await this.redisService.saveRoom(pin, room);
-      
+
       // Notify teacher ranking update silently
-      await this.pusherService.triggerEvent(`room-${pin}`, 'player-score-update', {
-        id: studentId,
-        score: room.players[studentId].score,
-        money: room.players[studentId].money
-      });
+      await this.pusherService.triggerEvent(
+        `room-${pin}`,
+        'player-score-update',
+        {
+          id: studentId,
+          score: room.players[studentId].score,
+          money: room.players[studentId].money,
+        },
+      );
     }
 
     return { success: true };
@@ -234,23 +262,28 @@ export class AdaptaGService {
   async startNextQuestion(pin: string, teacherId: string) {
     const room = await this.redisService.getRoom(pin);
     if (!room) throw new NotFoundException('Sala no encontrada');
-    if (room.teacherId !== teacherId) throw new BadRequestException('No eres el dueño de esta sala');
+    if (room.teacherId !== teacherId)
+      throw new BadRequestException('No eres el dueño de esta sala');
 
     if (room.mode === 'DINERO') {
       // Asynchronous mode: start once, broadcast "go", and students handle their own state
       room.state = 'PLAYING';
       room.questionStartedAt = Date.now();
       await this.redisService.saveRoom(pin, room);
-      
-      const safeQuestions = room.questions.map(q => ({
+
+      const safeQuestions = room.questions.map((q) => ({
         index: q.index,
         texto: q.texto,
-        opciones: q.opciones
+        opciones: q.opciones,
       }));
 
-      await this.pusherService.triggerEvent(`room-${pin}`, 'game-started-async', {
-        questions: safeQuestions
-      });
+      await this.pusherService.triggerEvent(
+        `room-${pin}`,
+        'game-started-async',
+        {
+          questions: safeQuestions,
+        },
+      );
       return { state: 'PLAYING' };
     }
 
@@ -259,9 +292,13 @@ export class AdaptaGService {
     if (room.currentQuestionIndex >= room.questions.length) {
       room.state = 'FINISHED';
       await this.redisService.saveRoom(pin, room);
-      
-      const ranking = Object.values(room.players).sort((a, b) => b.score - a.score);
-      await this.pusherService.triggerEvent(`room-${pin}`, 'game-finished', { ranking });
+
+      const ranking = Object.values(room.players).sort(
+        (a, b) => b.score - a.score,
+      );
+      await this.pusherService.triggerEvent(`room-${pin}`, 'game-finished', {
+        ranking,
+      });
       return { state: 'FINISHED', ranking };
     }
 
@@ -271,12 +308,12 @@ export class AdaptaGService {
     await this.redisService.saveRoom(pin, room);
 
     const question = room.questions[room.currentQuestionIndex];
-    
+
     await this.pusherService.triggerEvent(`room-${pin}`, 'new-question', {
       index: room.currentQuestionIndex,
       texto: question.texto,
       opciones: question.opciones,
-      timeLimit: 20
+      timeLimit: 20,
     });
 
     return { state: 'PLAYING', questionIndex: room.currentQuestionIndex };
@@ -285,28 +322,34 @@ export class AdaptaGService {
   async answerQuestion(pin: string, studentId: string, answerIndex: number) {
     const room = await this.redisService.getRoom(pin);
     if (!room) throw new NotFoundException('Sala no encontrada');
-    if (room.state !== 'PLAYING') throw new BadRequestException('No hay una pregunta activa');
-    
+    if (room.state !== 'PLAYING')
+      throw new BadRequestException('No hay una pregunta activa');
+
     if (room.mode === 'DINERO') {
       const player = room.players[studentId];
       if (!player) throw new NotFoundException('Jugador no encontrado');
-      if (player.currentQuestionIndex >= room.questions.length) throw new BadRequestException('Ya terminaste');
+      if (player.currentQuestionIndex >= room.questions.length)
+        throw new BadRequestException('Ya terminaste');
 
       const question = room.questions[player.currentQuestionIndex];
       const correct = answerIndex === question.respuestaCorrecta;
-      
+
       if (player.gameSessionId) {
-        this.prisma.questionAttempt.create({
-          data: {
-            id: randomUUID(),
-            student_id: studentId,
-            question_id: question.id,
-            game_session_id: player.gameSessionId,
-            correcta: correct
-          }
-        }).catch(err => this.logger.error(`Failed to save QuestionAttempt: ${err}`));
+        this.prisma.questionAttempt
+          .create({
+            data: {
+              id: randomUUID(),
+              student_id: studentId,
+              question_id: question.id,
+              game_session_id: player.gameSessionId,
+              correcta: correct,
+            },
+          })
+          .catch((err) =>
+            this.logger.error(`Failed to save QuestionAttempt: ${err}`),
+          );
       }
-      
+
       let moneyEarned = 0;
       if (correct) {
         // Progression: 1, 5, 15, 30, 50, 100...
@@ -322,48 +365,61 @@ export class AdaptaGService {
       await this.redisService.saveRoom(pin, room);
 
       // Notify teacher ranking update
-      await this.pusherService.triggerEvent(`room-${pin}`, 'player-score-update', {
-        id: studentId,
-        money: player.money,
-        finished: player.currentQuestionIndex >= room.questions.length
-      });
+      await this.pusherService.triggerEvent(
+        `room-${pin}`,
+        'player-score-update',
+        {
+          id: studentId,
+          money: player.money,
+          finished: player.currentQuestionIndex >= room.questions.length,
+        },
+      );
 
       // Check if this player finished all questions
       if (player.currentQuestionIndex >= room.questions.length) {
         // Auto-finish the game for everyone
         room.state = 'FINISHED';
         await this.redisService.saveRoom(pin, room);
-        
-        const ranking = Object.values(room.players).sort((a, b) => b.money - a.money);
-        await this.pusherService.triggerEvent(`room-${pin}`, 'game-finished', { ranking });
+
+        const ranking = Object.values(room.players).sort(
+          (a, b) => b.money - a.money,
+        );
+        await this.pusherService.triggerEvent(`room-${pin}`, 'game-finished', {
+          ranking,
+        });
       }
 
-      return { 
-        correct, 
-        pointsEarned: moneyEarned, 
+      return {
+        correct,
+        pointsEarned: moneyEarned,
         totalScore: player.money,
         nextIndex: player.currentQuestionIndex,
-        finished: player.currentQuestionIndex >= room.questions.length
+        finished: player.currentQuestionIndex >= room.questions.length,
       };
     }
 
     // NORMAL MODE
-    if (room.answeredBy.includes(studentId)) throw new BadRequestException('Ya respondiste esta pregunta');
+    if (room.answeredBy.includes(studentId))
+      throw new BadRequestException('Ya respondiste esta pregunta');
 
     const question = room.questions[room.currentQuestionIndex];
     let pointsEarned = 0;
     const correct = answerIndex === question.respuestaCorrecta;
 
     if (room.players[studentId]?.gameSessionId) {
-      this.prisma.questionAttempt.create({
-        data: {
-          id: randomUUID(),
-          student_id: studentId,
-          question_id: question.id,
-          game_session_id: room.players[studentId].gameSessionId,
-          correcta: correct
-        }
-      }).catch(err => this.logger.error(`Failed to save QuestionAttempt: ${err}`));
+      this.prisma.questionAttempt
+        .create({
+          data: {
+            id: randomUUID(),
+            student_id: studentId,
+            question_id: question.id,
+            game_session_id: room.players[studentId].gameSessionId,
+            correcta: correct,
+          },
+        })
+        .catch((err) =>
+          this.logger.error(`Failed to save QuestionAttempt: ${err}`),
+        );
     }
 
     if (correct) {
@@ -383,9 +439,13 @@ export class AdaptaGService {
     }
 
     await this.pusherService.triggerEvent(`room-${pin}`, 'player-answered', {
-      totalAnswered: room.answeredBy.length
+      totalAnswered: room.answeredBy.length,
     });
 
-    return { correct, pointsEarned, totalScore: room.players[studentId]?.score || 0 };
+    return {
+      correct,
+      pointsEarned,
+      totalScore: room.players[studentId]?.score || 0,
+    };
   }
 }

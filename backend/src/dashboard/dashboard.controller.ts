@@ -22,7 +22,8 @@ export class DashboardController {
     @Request() req: AuthenticatedRequest,
     @Query('paraleloId') paraleloId?: string,
   ) {
-    const scoped = paraleloId && paraleloId.trim() !== '' ? paraleloId : undefined;
+    const scoped =
+      paraleloId && paraleloId.trim() !== '' ? paraleloId : undefined;
     return this.dashboardService.getTeacherMetrics(req.user.sub, scoped);
   }
 
