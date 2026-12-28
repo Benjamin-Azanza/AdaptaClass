@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,107 +20,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async deleteUserAndRelations(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: { teacher: true, student: true },
-    });
-    if (!user) return;
-
-    if (user.role === Role.STUDENT) {
-      // Delete unlocked achievements
-      await this.prisma.studentAchievement.deleteMany({
-        where: { student_id: userId },
-      });
-      // Delete student question attempts
-      await this.prisma.questionAttempt.deleteMany({
-        where: { student_id: userId },
-      });
-      // Delete student game sessions
-      await this.prisma.gameSession.deleteMany({
-        where: { student_id: userId },
-      });
-      // Delete student mission progress
-      await this.prisma.studentMissionProgress.deleteMany({
-        where: { student_id: userId },
-      });
-      // Delete notifications
-      await this.prisma.notification.deleteMany({
-        where: { student_id: userId },
-      });
-      // Delete student
-      await this.prisma.student.delete({
-        where: { user_id: userId },
-      });
-    } else if (user.role === Role.TEACHER) {
-      // Find all paralelos created by this teacher
-      const paralelos = await this.prisma.paralelo.findMany({
-        where: { teacher_id: userId },
-      });
-      const paraleloIds = paralelos.map((p) => p.id);
-
-      // Delete student mission progress for missions in these paralelos
-      await this.prisma.studentMissionProgress.deleteMany({
-        where: {
-          mission: {
-            paralelo_id: { in: paraleloIds },
-          },
-        },
-      });
-
-      // Delete notifications for missions in these paralelos
-      await this.prisma.notification.deleteMany({
-        where: {
-          mission: {
-            paralelo_id: { in: paraleloIds },
-          },
-        },
-      });
-
-      // Delete missions in these paralelos
-      await this.prisma.mission.deleteMany({
-        where: { paralelo_id: { in: paraleloIds } },
-      });
-
-      // Delete missions created by teacher directly
-      await this.prisma.mission.deleteMany({
-        where: { created_by: userId },
-      });
-
-      // Set paralelo_id to null for students in these paralelos
-      await this.prisma.student.updateMany({
-        where: { paralelo_id: { in: paraleloIds } },
-        data: { paralelo_id: null },
-      });
-
-      // Delete questions created by this teacher
-      await this.prisma.question.deleteMany({
-        where: { teacher_id: userId },
-      });
-
-      // Delete question sources created by this teacher
-      await this.prisma.questionSource.deleteMany({
-        where: { teacher_id: userId },
-      });
-
-      // Delete paralelos
-      await this.prisma.paralelo.deleteMany({
-        where: { teacher_id: userId },
-      });
-
-      // Delete teacher
-      await this.prisma.teacher.delete({
-        where: { user_id: userId },
-      });
-    }
-
-    // Finally delete the user
-    await this.prisma.user.delete({
-      where: { id: userId },
-    });
-  }
-
-  getAuthResponse(user: UserWithProfile) {
+  private getAuthResponse(user: UserWithProfile) {
     const payload = { sub: user.id, email: user.email, role: user.role };
     const token = this.jwtService.sign(payload);
 
@@ -158,60 +62,30 @@ export class AuthService {
     };
   }
 
+  /** Public sign-up creates students only. It never changes existing accounts. */
   async register(dto: RegisterDto) {
     const password_hash = await bcrypt.hash(dto.password, 10);
-    const role: Role = dto.isDocente ? Role.TEACHER : Role.STUDENT;
-
-    // 1. Check if there is an existing user with this email
-    const existingUserByEmail = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-      include: { student: true, teacher: true },
-    });
-
-    if (existingUserByEmail) {
-      if (existingUserByEmail.role === role) {
-        // Same role — update password and name
-        if (role === Role.TEACHER) {
-          const updatedUser = await this.prisma.user.update({
-            where: { id: existingUserByEmail.id },
-            data: {
-              password_hash,
-              teacher: { update: { nombre: dto.nombre } },
-            },
-            include: { student: true, teacher: true },
-          });
-          return this.getAuthResponse(updatedUser);
-        } else {
-          const updatedUser = await this.prisma.user.update({
-            where: { id: existingUserByEmail.id },
-            data: {
-              password_hash,
-              student: { update: { nombre: dto.nombre } },
-            },
-            include: { student: true, teacher: true },
-          });
-          return this.getAuthResponse(updatedUser);
-        }
-      } else {
-        // Role changed — delete old user and recreate
-        await this.deleteUserAndRelations(existingUserByEmail.id);
+    try {
+      const user = await this.prisma.user.create({
+        data: {
+          email: dto.email,
+          password_hash,
+          role: Role.STUDENT,
+          student: { create: { nombre: dto.nombre } },
+        },
+        include: { student: true, teacher: true },
+      });
+      return this.getAuthResponse(user);
+    } catch (error) {
+      // The unique index decides, so two simultaneous requests cannot both win.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Ese correo ya está registrado');
       }
+      throw error;
     }
-
-    // 2. Create a brand new user
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email,
-        password_hash,
-        role,
-        ...(role === Role.TEACHER
-          ? { teacher: { create: { nombre: dto.nombre } } }
-          : { student: { create: { nombre: dto.nombre } } }),
-      },
-      include: { student: true, teacher: true },
-    });
-
-    return this.getAuthResponse(user);
   }
 
   async login(dto: LoginDto) {

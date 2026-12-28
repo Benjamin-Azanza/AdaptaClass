@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { NamedThrottlerGuard } from '../common/throttling/named-throttler.guard';
 import type { AuthenticatedRequest } from '../common/types/authenticated-request';
 
 /**
@@ -12,7 +12,9 @@ import type { AuthenticatedRequest } from '../common/types/authenticated-request
  * JwtAuthGuard, but defense in depth).
  */
 @Injectable()
-export class AiThrottlerGuard extends ThrottlerGuard {
+export class AiThrottlerGuard extends NamedThrottlerGuard {
+  protected readonly names = ['ai-generate'];
+
   protected getTracker(req: Record<string, any>): Promise<string> {
     const { user, ip } = req as Partial<AuthenticatedRequest>;
     const userId = user?.sub;

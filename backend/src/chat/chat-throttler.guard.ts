@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { NamedThrottlerGuard } from '../common/throttling/named-throttler.guard';
 import type { AuthenticatedRequest } from '../common/types/authenticated-request';
 
 /**
@@ -11,7 +11,9 @@ import type { AuthenticatedRequest } from '../common/types/authenticated-request
  * while the general bucket has headroom.
  */
 @Injectable()
-export class ChatThrottlerGuard extends ThrottlerGuard {
+export class ChatThrottlerGuard extends NamedThrottlerGuard {
+  protected readonly names = ['chat-ask'];
+
   protected getTracker(req: Record<string, any>): Promise<string> {
     const { user, ip } = req as Partial<AuthenticatedRequest>;
     const userId = user?.sub;

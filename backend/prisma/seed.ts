@@ -8,6 +8,13 @@ import {
 } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as bcrypt from 'bcrypt';
+import { isLocalDatabaseUrl } from './local-database';
+
+// The accounts created here share a public password.
+if (!isLocalDatabaseUrl(process.env.DATABASE_URL)) {
+  console.error('The seed only runs against a local database.');
+  process.exit(1);
+}
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -28,7 +35,6 @@ async function main() {
       teacher: {
         create: {
           nombre: 'Maria Garcia',
-          cedula: '1712345678',
         },
       },
     },
@@ -44,7 +50,6 @@ async function main() {
       teacher: {
         create: {
           nombre: 'Carlos Lopez',
-          cedula: '1798765432',
         },
       },
     },

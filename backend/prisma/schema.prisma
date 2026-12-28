@@ -89,7 +89,6 @@ model Student {
 model Teacher {
   user_id String @id
   nombre  String
-  cedula  String? @unique
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
 

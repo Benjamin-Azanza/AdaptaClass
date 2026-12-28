@@ -12,7 +12,6 @@ export function RegisterPage() {
     email: '',
     password: '',
     confirmPassword: '',
-    isDocente: false,
   });
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -34,7 +33,6 @@ export function RegisterPage() {
         nombre: form.nombre.trim(),
         email: form.email.trim(),
         password: form.password,
-        isDocente: form.isDocente,
       });
       navigate(routePaths.login);
     } catch {
@@ -51,7 +49,7 @@ export function RegisterPage() {
           <Link to={routePaths.home} className="font-headline text-2xl font-bold uppercase text-primary">
             Adapta Class
           </Link>
-          <p className="mt-xs text-on-surface-variant">Crea tu cuenta</p>
+          <p className="mt-xs text-on-surface-variant">Crea tu cuenta de estudiante</p>
         </div>
 
         <form onSubmit={handleSubmit} className="grid gap-md md:grid-cols-2">
@@ -114,38 +112,6 @@ export function RegisterPage() {
               required
             />
           </label>
-
-          <div className="flex flex-col gap-sm md:col-span-2">
-            <span className="text-sm font-bold uppercase">Tipo de cuenta</span>
-            <div className="grid grid-cols-2 gap-sm">
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, isDocente: false })}
-                className={[
-                  'flex flex-col items-center gap-xs border-2 border-on-background p-xs sm:p-md transition-all',
-                  !form.isDocente
-                    ? 'bg-primary text-on-primary shadow-none translate-x-0.5 translate-y-0.5'
-                    : 'bg-surface-container-lowest shadow-[4px_4px_0_0_#1d1c17] hover:bg-surface-variant',
-                ].join(' ')}
-              >
-                <span className="material-symbols-outlined text-[24px] sm:text-[32px]">school</span>
-                <span className="font-headline text-xs sm:text-base md:text-lg font-bold uppercase">Estudiante</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, isDocente: true })}
-                className={[
-                  'flex flex-col items-center gap-xs border-2 border-on-background p-xs sm:p-md transition-all',
-                  form.isDocente
-                    ? 'bg-primary text-on-primary shadow-none translate-x-0.5 translate-y-0.5'
-                    : 'bg-surface-container-lowest shadow-[4px_4px_0_0_#1d1c17] hover:bg-surface-variant',
-                ].join(' ')}
-              >
-                <span className="material-symbols-outlined text-[24px] sm:text-[32px]">person_book</span>
-                <span className="font-headline text-xs sm:text-base md:text-lg font-bold uppercase">Docente</span>
-              </button>
-            </div>
-          </div>
 
           <button
             type="submit"

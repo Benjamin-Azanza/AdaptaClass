@@ -15,10 +15,6 @@ import { ChatThrottlerGuard } from './chat-throttler.guard';
 import { LlmRateLimiterService } from './llm-rate-limiter.service';
 
 @Module({
-  // AiModule re-exports the ThrottlerModule (registered with Redis
-  // storage when REDIS_URL is set) so ChatThrottlerGuard can use the
-  // same shared storage. The throttler config in AiModule already
-  // includes the `chat-ask` bucket (see ai.module.ts).
   imports: [
     AuthModule,
     PrismaModule,

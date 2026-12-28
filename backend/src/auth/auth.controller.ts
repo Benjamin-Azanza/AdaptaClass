@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
+import { AuthThrottlerGuard } from './auth-throttler.guard';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { SkipCsrf } from '../common/security/skip-csrf.decorator';
@@ -30,6 +31,7 @@ export class AuthController {
   ) {}
 
   @Post('register')
+  @UseGuards(AuthThrottlerGuard)
   @SkipCsrf()
   async register(
     @Body() dto: RegisterDto,
@@ -42,6 +44,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @UseGuards(AuthThrottlerGuard)
   @SkipCsrf()
   async login(
     @Body() dto: LoginDto,

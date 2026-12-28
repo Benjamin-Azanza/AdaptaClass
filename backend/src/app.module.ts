@@ -17,6 +17,7 @@ import { PusherModule } from './pusher/pusher.module';
 import { AdaptaGModule } from './adapta-g/adapta-g.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { CsrfGuard } from './common/security/csrf.guard';
+import { ThrottlingModule } from './common/throttling/throttling.module';
 import { resolve } from 'path';
 
 @Module({
@@ -70,6 +71,7 @@ import { resolve } from 'path';
         // Require at least one AI key so the AiService never starts unauthenticated.
         .or('AI_API_KEY', 'OPENAI_API_KEY'),
     }),
+    ThrottlingModule,
     PrismaModule,
     AuthModule,
     ParalelosModule,
