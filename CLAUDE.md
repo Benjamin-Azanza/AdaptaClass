@@ -612,7 +612,7 @@ rg -n "setHours\\(0" backend/src                                            # de
 
 Credenciales del seed (todas con password `Password123!`):
 
-- Docentes: `maria@escuela.edu`, `carlos@escuela.edu`
+- Docentes: `docente1@escuela.edu`, `docente2@escuela.edu`
 - Estudiantes: `estudiante1@escuela.edu` a `estudiante10@escuela.edu`
 
 ---

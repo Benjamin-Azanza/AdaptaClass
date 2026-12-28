@@ -63,7 +63,7 @@ VITE_PUSHER_CLUSTER="tu_cluster_aqui"
 ## Paso 5: Configurar Pusher en Vercel (Producción)
 Para que el juego funcione cuando la aplicación esté en vivo, debes añadir estas variables al panel de Vercel.
 
-1. Inicia sesión en [Vercel](https://vercel.com/) y entra a tu proyecto "G2-AdaptaClassX".
+1. Inicia sesión en [Vercel](https://vercel.com/) y entra a tu proyecto.
 2. Ve a la pestaña **"Settings"** (Ajustes) -> **"Environment Variables"**.
 3. Como Vercel maneja tanto el backend como el frontend, vas a añadir las **6** variables en la misma lista:
    - `PUSHER_APP_ID`

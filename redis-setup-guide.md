@@ -52,7 +52,7 @@ REDIS_K_URL="rediss://default:xxxxxxxxxxxxxxx@us1-example.upstash.io:32502"
 ## Paso 5: Añadir la variable en Vercel (Para Producción)
 Para que el módulo en vivo funcione cuando tus estudiantes usen la plataforma desplegada:
 
-1. Inicia sesión en [Vercel](https://vercel.com/) y entra a tu proyecto "G2-AdaptaClassX".
+1. Inicia sesión en [Vercel](https://vercel.com/) y entra a tu proyecto.
 2. Ve a la pestaña **"Settings"** (Ajustes).
 3. En el menú lateral, haz clic en **"Environment Variables"**.
 4. En el formulario para agregar una nueva variable:

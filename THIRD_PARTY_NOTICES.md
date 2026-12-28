@@ -20,6 +20,9 @@ las líneas del ejemplo que aparece en este proyecto (comparado con el commit
 | `bomb-game` | 27 % |
 | `stacker-game` | 24 % |
 
+`tom-game`: juego creado por Francisco Pereira (Gammafp); pixel art de
+@VeryEvilTomato.
+
 El README de ese repositorio declara: "The code in this repo is MIT licensed. The
 assets aren't." No incluye un archivo de licencia con el titular (su
 `package.json` indica ISC, también permisiva); el texto

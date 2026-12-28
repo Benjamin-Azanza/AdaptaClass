@@ -119,7 +119,7 @@ describe('ChatContextBuilder', () => {
       .mockResolvedValueOnce({
         nombre: '4to B',
         grado: 4,
-        teacher: { teacher: { nombre: 'Carlos' } },
+        teacher: { teacher: { nombre: 'Docente' } },
       })
       .mockResolvedValueOnce({ teacher_id: 'tid-1' });
     prisma.questionSource.findMany.mockResolvedValue([]);

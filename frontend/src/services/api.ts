@@ -41,9 +41,9 @@ api.interceptors.response.use(
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       // Cookie session is gone — clear the cached user snapshot and
       // bounce to login, but only from protected pages. Public pages
-      // (landing, credits, register) are fine without a session.
+      // (landing, register) are fine without a session.
       localStorage.removeItem('user');
-      const publicPaths = ['/', '/creditos', '/login', '/register'];
+      const publicPaths = ['/', '/login', '/register'];
       if (!publicPaths.includes(window.location.pathname)) {
         window.location.href = '/login';
       }

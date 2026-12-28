@@ -22,7 +22,7 @@ npm run dev
 ```
 
 La aplicación queda en http://localhost:5173. El seed crea cuentas de prueba con
-la contraseña `Password123!` (por ejemplo `maria@escuela.edu`, docente, y
+la contraseña `Password123!` (por ejemplo `docente1@escuela.edu`, docente, y
 `estudiante1@escuela.edu`). Son públicas: solo para uso local.
 
 `node scripts/verify.mjs` ejecuta lint, tipos, compilación y pruebas.
