@@ -60,11 +60,11 @@ export class AdaptaGRedisService implements OnModuleDestroy {
   private readonly localFallback = new Map<string, AdaptaGRoomState>();
 
   constructor(private readonly config: ConfigService) {
-    const url = this.config.get<string>('REDIS_K_URL');
+    const url = this.config.get<string>('REDIS_URL');
     if (!url) {
       this.client = null;
       this.logger.warn(
-        'REDIS_K_URL no está configurada — Adapta-G usará la memoria local (solo para pruebas).',
+        'REDIS_URL no está configurada — Adapta-G usará la memoria local (solo para pruebas).',
       );
       return;
     }

@@ -14,7 +14,7 @@ type ThrottlerStorageRecord = {
 /**
  * @nestjs/throttler storage backed by ioredis so the rate limit survives
  * across serverless function instances (the default in-memory storage gives
- * each cold start its own counter, which on Vercel effectively disables the
+ * each cold start its own counter, which on serverless hosting effectively disables the
  * throttle).
  *
  * Fails open: if Redis is unreachable, we return a record that lets the

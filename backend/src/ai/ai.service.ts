@@ -44,7 +44,7 @@ const CACHE_FRESHNESS_DAYS = 7;
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private openai: OpenAI;
+  private readonly openai: OpenAI | null;
 
   constructor(
     private configService: ConfigService,
@@ -56,22 +56,28 @@ export class AiService {
       this.configService.get<string>('AI_API_KEY') ||
       this.configService.get<string>('OPENAI_API_KEY');
 
-    if (!apiKey) {
-      throw new Error(
-        'AI provider API key is missing. Set AI_API_KEY (or OPENAI_API_KEY) in the environment.',
+    // Without a key the application still starts; see `client()`.
+    this.openai = apiKey
+      ? new OpenAI({
+          apiKey,
+          // Default provider: Groq (OpenAI-compatible endpoint). Overridable
+          // via AI_API_URL to swap to any other compatible host.
+          baseURL:
+            this.configService.get<string>('AI_API_URL') ||
+            'https://api.groq.com/openai/v1',
+          timeout: 35_000,
+          maxRetries: 2,
+        })
+      : null;
+  }
+
+  private client(): OpenAI {
+    if (!this.openai) {
+      throw new ServiceUnavailableException(
+        'La generación con IA no está configurada: falta AI_API_KEY.',
       );
     }
-
-    this.openai = new OpenAI({
-      apiKey,
-      // Default provider: Groq (OpenAI-compatible endpoint). Overridable
-      // via AI_API_URL to swap to any other compatible host.
-      baseURL:
-        this.configService.get<string>('AI_API_URL') ||
-        'https://api.groq.com/openai/v1',
-      timeout: 35_000,
-      maxRetries: 2,
-    });
+    return this.openai;
   }
 
   async extractText(file: Express.Multer.File): Promise<string> {
@@ -205,6 +211,7 @@ export class AiService {
     questions: NormalizedQuestion[];
     source_id: string;
   }> {
+    this.client();
     await this.questionsService.assertOwnParalelo(paraleloId, userId);
 
     const sourceHash = this.computeSourceHash(
@@ -400,7 +407,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
       this.configService.get<string>('AI_MODEL') ||
       'llama-3.3-70b-versatile';
 
-    const response = await this.openai.chat.completions.create({
+    const response = await this.client().chat.completions.create({
       model,
       messages,
       max_tokens: opts.maxTokens ?? 200,
@@ -446,7 +453,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
     };
 
     try {
-      return await this.openai.chat.completions.create({
+      return await this.client().chat.completions.create({
         ...baseParams,
         response_format: { type: 'json_object' },
       });
@@ -455,7 +462,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
         this.logger.warn(
           'Provider rejected response_format=json_object — retrying without JSON mode.',
         );
-        return this.openai.chat.completions.create(baseParams);
+        return this.client().chat.completions.create(baseParams);
       }
       throw err;
     }

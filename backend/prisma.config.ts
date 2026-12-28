@@ -1,8 +1,7 @@
 import * as dotenv from 'dotenv';
 import path from 'path';
 
-// Lee el .env desde la raíz del repo (un nivel arriba de backend/).
-// En producción (Vercel) las vars vienen del dashboard, no de este archivo.
+// The .env lives in the repository root, one level above backend/.
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 export default {

@@ -18,7 +18,6 @@ Object.assign(process.env, {
   AI_API_URL: 'http://127.0.0.1:9/v1',
   OPENAI_API_KEY: 'test-only-key',
   REDIS_URL: '',
-  REDIS_K_URL: '',
   PUSHER_APP_ID: '',
   PUSHER_KEY: '',
   PUSHER_SECRET: '',

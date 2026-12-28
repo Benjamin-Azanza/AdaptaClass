@@ -54,9 +54,6 @@ coverage/
 .parcel-cache/
 .vite/
 
-# Vercel
-.vercel
-
 # Docker
 .dockerignore
 
