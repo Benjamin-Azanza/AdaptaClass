@@ -5,9 +5,10 @@ import { RedisDraftService } from './redis-draft.service';
 import { AiThrottlerGuard } from './ai-throttler.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuthModule } from '../auth/auth.module';
+import { QuestionsModule } from '../questions/questions.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule],
+  imports: [PrismaModule, AuthModule, QuestionsModule],
   controllers: [AiController],
   providers: [AiService, RedisDraftService, AiThrottlerGuard],
   exports: [AiService],

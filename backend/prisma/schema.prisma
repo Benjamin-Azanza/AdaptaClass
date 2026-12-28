@@ -195,6 +195,8 @@ model Question {
   texto              String
   opciones           Json
   respuesta_correcta String
+  /// Replaced or deleted: never offered again, kept for the answer history.
+  archivada          Boolean           @default(false)
   created_at         DateTime          @default(now())
 
   teacher   User              @relation("TeacherQuestions", fields: [teacher_id], references: [id], onDelete: Cascade)

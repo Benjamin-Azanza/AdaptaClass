@@ -11,6 +11,7 @@ import {
 } from './adapta-g-redis.service';
 import { PusherService } from '../pusher/pusher.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ACTIVE_QUESTION } from '../questions/question-rules';
 
 @Injectable()
 export class AdaptaGService {
@@ -42,7 +43,11 @@ export class AdaptaGService {
     gameQuestionCount = 0,
   ) {
     const allQuestions = await this.prisma.question.findMany({
-      where: { teacher_id: teacherId, paralelo_id: paraleloId || null },
+      where: {
+        teacher_id: teacherId,
+        paralelo_id: paraleloId || null,
+        ...ACTIVE_QUESTION,
+      },
     });
 
     if (allQuestions.length === 0) {

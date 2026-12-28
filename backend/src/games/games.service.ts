@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
+import { ACTIVE_QUESTION } from '../questions/question-rules';
 
 @Injectable()
 export class GamesService {
@@ -40,6 +41,7 @@ export class GamesService {
   private scopedQuestionWhere(teacherId: string, paraleloId: string | null) {
     return {
       teacher_id: teacherId,
+      ...ACTIVE_QUESTION,
       ...(paraleloId
         ? { OR: [{ paralelo_id: paraleloId }, { paralelo_id: null }] }
         : {}),

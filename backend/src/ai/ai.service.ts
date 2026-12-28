@@ -18,7 +18,15 @@ import type {
   ChatCompletionMessageParam,
 } from 'openai/resources/chat/completions';
 import * as mammoth from 'mammoth';
-import type { SaveQuestionsItemDto } from './dto/generate-questions.dto';
+import type { QuestionDto } from '../questions/dto/question.dto';
+import { QuestionsService } from '../questions/questions.service';
+import {
+  ACTIVE_QUESTION,
+  areDistinct,
+  MAX_OPCION_LEN,
+  MAX_TEXTO_LEN,
+  OPTIONS_PER_QUESTION,
+} from '../questions/question-rules';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pdfParse = require('pdf-parse') as (
@@ -32,9 +40,6 @@ type NormalizedQuestion = {
 };
 
 const CACHE_FRESHNESS_DAYS = 7;
-const MAX_TEXTO_LEN = 500;
-const MAX_OPCION_LEN = 200;
-const OPTIONS_PER_QUESTION = 4;
 
 @Injectable()
 export class AiService {
@@ -45,6 +50,7 @@ export class AiService {
     private configService: ConfigService,
     private prisma: PrismaService,
     private draftStore: RedisDraftService,
+    private questionsService: QuestionsService,
   ) {
     const apiKey =
       this.configService.get<string>('AI_API_KEY') ||
@@ -199,6 +205,8 @@ export class AiService {
     questions: NormalizedQuestion[];
     source_id: string;
   }> {
+    await this.questionsService.assertOwnParalelo(paraleloId, userId);
+
     const sourceHash = this.computeSourceHash(
       text,
       amount,
@@ -216,7 +224,7 @@ export class AiService {
         created_at: { gte: since },
       },
       include: {
-        questions: true,
+        questions: { where: ACTIVE_QUESTION },
       },
     });
 
@@ -568,6 +576,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
       if (!trimmed || trimmed.length > MAX_OPCION_LEN) return null;
       opciones.push(trimmed);
     }
+    if (!areDistinct(opciones)) return null;
 
     if (typeof respuestaRaw !== 'number' || !Number.isInteger(respuestaRaw))
       return null;
@@ -579,57 +588,21 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
   async saveQuestions(
     tema: string,
     sourceId: string | null,
-    questions: SaveQuestionsItemDto[],
+    questions: QuestionDto[],
     userId: string,
     paraleloId?: string,
   ) {
-    try {
-      if (questions.length === 0) {
-        throw new BadRequestException('No hay preguntas para guardar.');
-      }
-
-      // Si existe un sourceId, eliminamos preguntas previas para evitar duplicidad al editar
-      if (sourceId) {
-        await this.prisma.question.deleteMany({
-          where: { source_id: sourceId },
-        });
-      }
-
-      // Guardamos cada pregunta en el banco global de preguntas
-      const savedQuestions = [];
-      for (const q of questions) {
-        const saved = await this.prisma.question.create({
-          data: {
-            teacher_id: userId,
-            paralelo_id: paraleloId || null,
-            source_id: sourceId || null,
-            tema: tema,
-            texto: q.texto,
-            opciones: q.opciones,
-            respuesta_correcta: q.respuesta_correcta,
-          },
-        });
-        savedQuestions.push(saved);
-      }
-
-      // Limpiamos el borrador de Redis si hay un sourceId
-      if (sourceId) {
-        const source = await this.prisma.questionSource.findUnique({
-          where: { id: sourceId },
-        });
-        if (source) {
-          await this.draftStore.clearDraft(userId, source.source_hash);
-        }
-      }
-
-      return { count: savedQuestions.length, questions: savedQuestions };
-    } catch (error) {
-      if (error instanceof BadRequestException) throw error;
-      this.logger.error(
-        'saveQuestions failed',
-        error instanceof Error ? error.stack : String(error),
+    const { replacedSourceHash, ...saved } =
+      await this.questionsService.saveQuestions(
+        tema,
+        sourceId,
+        questions,
+        userId,
+        paraleloId,
       );
-      throw new InternalServerErrorException('Error saving questions to DB');
+    if (replacedSourceHash) {
+      await this.draftStore.clearDraft(userId, replacedSourceHash);
     }
+    return saved;
   }
 }

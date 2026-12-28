@@ -94,7 +94,7 @@ export class AiController {
     return this.aiService.saveQuestions(
       dto.tema ?? DEFAULT_TEMA,
       dto.source_id ?? null,
-      dto.questions ?? [],
+      dto.questions,
       userId,
       dto.paralelo_id,
     );

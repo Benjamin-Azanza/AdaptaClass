@@ -1,8 +1,6 @@
-import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { createTestApp, resetDatabase } from './setup/app';
-
-const PASSWORD = 'Password123!';
+import { createUser, PASSWORD, signedIn } from './setup/users';
 
 describe('rate limits', () => {
   let ctx: Awaited<ReturnType<typeof createTestApp>>;
@@ -19,31 +17,8 @@ describe('rate limits', () => {
   const login = (email: string, password = PASSWORD) =>
     request(server()).post('/api/auth/login').send({ email, password });
 
-  async function createUser(email: string, role: 'STUDENT' | 'TEACHER') {
-    await ctx.prisma.user.create({
-      data: {
-        email,
-        role,
-        password_hash: await bcrypt.hash(PASSWORD, 10),
-        ...(role === 'STUDENT'
-          ? { student: { create: { nombre: 'Alumno' } } }
-          : { teacher: { create: { nombre: 'Docente' } } }),
-      },
-    });
-  }
-
-  async function signedIn(email: string) {
-    const agent = request.agent(server());
-    const res = await agent
-      .post('/api/auth/login')
-      .send({ email, password: PASSWORD })
-      .expect(201);
-    const csrf = /csrf_token=([^;]+)/.exec(res.get('Set-Cookie')!.join())![1];
-    return (path: string) => agent.post(path).set('X-CSRF-Token', csrf);
-  }
-
   it('blocks repeated sign-in attempts on one account', async () => {
-    await createUser('a@example.test', 'STUDENT');
+    await createUser(ctx, 'a@example.test', 'STUDENT');
     for (let i = 0; i < 10; i++) {
       await login('a@example.test', 'incorrecta').expect(401);
     }
@@ -55,7 +30,7 @@ describe('rate limits', () => {
   });
 
   it('lets a classmate on the same network sign in', async () => {
-    await createUser('b@example.test', 'STUDENT');
+    await createUser(ctx, 'b@example.test', 'STUDENT');
     // More blocked attempts than the whole network is allowed.
     for (let i = 0; i < 210; i++) {
       await login('a@example.test', 'incorrecta');
@@ -84,8 +59,8 @@ describe('rate limits', () => {
   });
 
   it('allows 20 chat messages a minute', async () => {
-    await createUser('a@example.test', 'STUDENT');
-    const post = await signedIn('a@example.test');
+    await createUser(ctx, 'a@example.test', 'STUDENT');
+    const { post } = await signedIn(ctx, 'a@example.test');
     const ask = () =>
       post('/api/chat/ask').send({ message: 'cuanto XP tengo' });
     for (let i = 0; i < 20; i++) await ask().expect(201);
@@ -94,8 +69,8 @@ describe('rate limits', () => {
   });
 
   it('allows 5 question generations a minute', async () => {
-    await createUser('t@example.test', 'TEACHER');
-    const post = await signedIn('t@example.test');
+    await createUser(ctx, 't@example.test', 'TEACHER');
+    const { post } = await signedIn(ctx, 't@example.test');
     const generate = () => post('/api/ai/generate-questions');
     for (let i = 0; i < 5; i++) await generate().expect(400);
 

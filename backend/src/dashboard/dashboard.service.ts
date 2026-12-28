@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ACTIVE_QUESTION } from '../questions/question-rules';
 
 /**
  * Teacher analytics ("DATOS" section). Every metric is scoped to the
@@ -234,6 +235,7 @@ export class DashboardService {
         // AI adoption: questions generated per teacher.
         this.prisma.question.groupBy({
           by: ['teacher_id'],
+          where: ACTIVE_QUESTION,
           _count: { id: true },
         }),
         this.prisma.teacher.findMany({
