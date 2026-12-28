@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Pusher from 'pusher-js';
 import { StudentShell } from '../components/StudentShell';
-import { adaptaGService } from '../../games/services/adapta-g.service';
+import { adaptaGService, type RoomQuestion } from '../../games/services/adapta-g.service';
 import { routePaths } from '../../../app/router/routePaths';
 
 export function StudentAdaptaGPlayPage() {
@@ -13,8 +13,8 @@ export function StudentAdaptaGPlayPage() {
   const [mode, setMode] = useState<'NORMAL' | 'DINERO'>('NORMAL');
   const [miniGameRoute, setMiniGameRoute] = useState<string | null>(null);
   
-  const [safeQuestions, setSafeQuestions] = useState<any[]>([]);
-  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
+  const [safeQuestions, setSafeQuestions] = useState<RoomQuestion[]>([]);
+  const [currentQuestion, setCurrentQuestion] = useState<RoomQuestion | null>(null);
   const [answered, setAnswered] = useState(false);
   const [answerResult, setAnswerResult] = useState<{ correct: boolean, points: number, total: number, nextIndex?: number, finished?: boolean } | null>(null);
 
@@ -49,7 +49,7 @@ export function StudentAdaptaGPlayPage() {
       setGameState('MINIGAME');
     });
 
-    channel.bind('new-question', (data: any) => {
+    channel.bind('new-question', (data: RoomQuestion) => {
       // Normal synchronous mode
       setGameState('PLAYING');
       setCurrentQuestion(data);
@@ -57,7 +57,7 @@ export function StudentAdaptaGPlayPage() {
       setAnswerResult(null);
     });
 
-    channel.bind('game-started-async', (data: { questions: any[] }) => {
+    channel.bind('game-started-async', (data: { questions: RoomQuestion[] }) => {
       // Dinero asynchronous mode
       setGameState('PLAYING');
       setSafeQuestions(data.questions);

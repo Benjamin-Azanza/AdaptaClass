@@ -12,6 +12,13 @@ export interface CreateRoomOptions {
   gameQuestionCount?: number;
 }
 
+/** A room question as students see it: without the correct answer. */
+export interface RoomQuestion {
+  index: number;
+  texto: string;
+  opciones: string[];
+}
+
 export const adaptaGService = {
   createRoom: (opts: CreateRoomOptions) => api.post('/adapta-g/create', opts),
   

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Pusher from 'pusher-js';
 import { TeacherShell } from '../components/TeacherShell';
-import { adaptaGService } from '../../games/services/adapta-g.service';
+import { adaptaGService, type RoomQuestion } from '../../games/services/adapta-g.service';
 
 interface Player {
   id: string;
@@ -18,7 +18,7 @@ export function TeacherAdaptaGHostPage() {
   const [gameState, setGameState] = useState<'LOBBY' | 'MINIGAME' | 'PLAYING' | 'FINISHED'>('LOBBY');
   const [mode, setMode] = useState<'NORMAL' | 'DINERO'>('NORMAL');
   const [hasMinigame, setHasMinigame] = useState(false);
-  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
+  const [currentQuestion, setCurrentQuestion] = useState<RoomQuestion | null>(null);
   const [totalAnswered, setTotalAnswered] = useState(0);
   const [ranking, setRanking] = useState<Player[]>([]);
   const [loadingAction, setLoadingAction] = useState(false);
@@ -78,7 +78,7 @@ export function TeacherAdaptaGHostPage() {
       });
     });
 
-    channel.bind('new-question', (data: any) => {
+    channel.bind('new-question', (data: RoomQuestion) => {
       setGameState('PLAYING');
       setCurrentQuestion(data);
       setTotalAnswered(0);

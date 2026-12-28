@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, prefer-const */
+/* eslint-disable @typescript-eslint/no-explicit-any, prefer-const */
 import Phaser from 'phaser';
 
 export default class GameScene extends Phaser.Scene {
