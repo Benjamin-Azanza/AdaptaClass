@@ -13,5 +13,22 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  # Disposable database for the integration tests: in memory, localhost only.
+  db-test:
+    image: postgres:15
+    profiles: [test]
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: adaptaclass_test
+    ports:
+      - "127.0.0.1:55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "test", "-d", "adaptaclass_test", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 30
+
 volumes:
   pgdata:
