@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Pusher from 'pusher-js';
 import { TeacherShell } from '../components/TeacherShell';
-import { adaptaGService, type RoomQuestion } from '../../games/services/adapta-g.service';
+import {
+  adaptaGService,
+  createRoomPusher,
+  roomChannel,
+  type RoomQuestion,
+} from '../../games/services/adapta-g.service';
 
 interface Player {
   id: string;
@@ -29,29 +33,27 @@ export function TeacherAdaptaGHostPage() {
   useEffect(() => {
     const key = import.meta.env.VITE_PUSHER_KEY;
     const cluster = import.meta.env.VITE_PUSHER_CLUSTER;
-    if (!key || !cluster) return;
+    if (!key || !cluster || !pin) return;
 
-    if (pin) {
-      adaptaGService.getRoomState(pin).then(res => {
-        if (res.data) {
-          setPlayers(res.data.players || {});
-          setGameState(res.data.state);
-          setMode(res.data.mode || 'NORMAL');
-          setHasMinigame(!!res.data.miniGameRoute);
-          if (res.data.currentQuestion) setCurrentQuestion(res.data.currentQuestion);
-          setTotalAnswered(res.data.answeredBy?.length || 0);
+    adaptaGService.getRoomState(pin).then(res => {
+      if (res.data) {
+        setPlayers(res.data.players || {});
+        setGameState(res.data.state);
+        setMode(res.data.mode || 'NORMAL');
+        setHasMinigame(!!res.data.miniGameRoute);
+        if (res.data.currentQuestion) setCurrentQuestion(res.data.currentQuestion);
+        setTotalAnswered(res.data.answeredBy?.length || 0);
 
-          if (res.data.state === 'MINIGAME' && res.data.miniGameStartedAt) {
-            const elapsed = Math.floor((Date.now() - res.data.miniGameStartedAt) / 1000);
-            const remaining = Math.max(0, (res.data.miniGameDuration || 60) - elapsed);
-            setMiniGameTimeLeft(remaining);
-          }
+        if (res.data.state === 'MINIGAME' && res.data.miniGameStartedAt) {
+          const elapsed = Math.floor((Date.now() - res.data.miniGameStartedAt) / 1000);
+          const remaining = Math.max(0, (res.data.miniGameDuration || 60) - elapsed);
+          setMiniGameTimeLeft(remaining);
         }
-      }).catch(err => console.error('Error fetching room state:', err));
-    }
-    
-    const pusher = new Pusher(key, { cluster });
-    const channel = pusher.subscribe(`room-${pin}`);
+      }
+    }).catch(err => console.error('Error fetching room state:', err));
+
+    const pusher = createRoomPusher(key, cluster);
+    const channel = pusher.subscribe(roomChannel(pin));
 
     channel.bind('player-joined', (data: { id: string, name: string }) => {
       setPlayers(prev => ({ ...prev, [data.id]: { id: data.id, name: data.name, score: 0, money: 0 } }));
@@ -99,7 +101,8 @@ export function TeacherAdaptaGHostPage() {
 
     return () => {
       channel.unbind_all();
-      pusher.unsubscribe(`room-${pin}`);
+      pusher.unsubscribe(roomChannel(pin));
+      pusher.disconnect();
     };
   }, [pin]);
 

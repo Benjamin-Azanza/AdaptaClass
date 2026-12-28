@@ -7,7 +7,10 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 import { PusherService } from '../../src/pusher/pusher.service';
 
 export async function createTestApp() {
-  const pusher = { triggerEvent: jest.fn().mockResolvedValue(undefined) };
+  const pusher = {
+    triggerEvent: jest.fn().mockResolvedValue(undefined),
+    authorizeChannel: jest.fn().mockReturnValue({ auth: 'test:signature' }),
+  };
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PusherService)
     .useValue(pusher)

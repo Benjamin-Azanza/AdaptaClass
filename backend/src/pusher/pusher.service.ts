@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import axios from 'axios';
@@ -24,6 +28,20 @@ export class PusherService {
         'Pusher credentials not found in env. Real-time events will not be sent.',
       );
     }
+  }
+
+  /** Signature a client needs to subscribe to a private channel. */
+  authorizeChannel(socketId: string, channel: string): { auth: string } {
+    if (!this.key || !this.secret) {
+      throw new ServiceUnavailableException(
+        'El tiempo real no está disponible',
+      );
+    }
+    const signature = crypto
+      .createHmac('sha256', this.secret)
+      .update(`${socketId}:${channel}`)
+      .digest('hex');
+    return { auth: `${this.key}:${signature}` };
   }
 
   async triggerEvent(channel: string, event: string, data: unknown) {

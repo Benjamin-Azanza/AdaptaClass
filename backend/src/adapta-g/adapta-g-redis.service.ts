@@ -19,6 +19,8 @@ export interface AdaptaGPlayerState {
 export interface AdaptaGRoomState {
   pin: string;
   teacherId: string;
+  /** Set when the room is limited to one classroom. */
+  paraleloId?: string;
   mode: 'NORMAL' | 'DINERO';
   state: 'LOBBY' | 'MINIGAME' | 'PLAYING' | 'FINISHED';
   miniGameRoute?: string;

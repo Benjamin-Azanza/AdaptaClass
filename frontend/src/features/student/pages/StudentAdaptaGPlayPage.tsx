@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import Pusher from 'pusher-js';
 import { StudentShell } from '../components/StudentShell';
-import { adaptaGService, type RoomQuestion } from '../../games/services/adapta-g.service';
+import {
+  adaptaGService,
+  createRoomPusher,
+  roomChannel,
+  type RoomQuestion,
+} from '../../games/services/adapta-g.service';
 import { routePaths } from '../../../app/router/routePaths';
 
 export function StudentAdaptaGPlayPage() {
@@ -42,8 +46,8 @@ export function StudentAdaptaGPlayPage() {
       }
     }).catch(console.error);
 
-    const pusher = new Pusher(key, { cluster });
-    const channel = pusher.subscribe(`room-${pin}`);
+    const pusher = createRoomPusher(key, cluster);
+    const channel = pusher.subscribe(roomChannel(pin));
 
     channel.bind('minigame-started', () => {
       setGameState('MINIGAME');
@@ -72,7 +76,8 @@ export function StudentAdaptaGPlayPage() {
 
     return () => {
       channel.unbind_all();
-      pusher.unsubscribe(`room-${pin}`);
+      pusher.unsubscribe(roomChannel(pin));
+      pusher.disconnect();
     };
   }, [pin]);
 

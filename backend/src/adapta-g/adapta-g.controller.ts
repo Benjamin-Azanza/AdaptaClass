@@ -8,6 +8,12 @@ import {
   Request,
 } from '@nestjs/common';
 import { AdaptaGService } from './adapta-g.service';
+import {
+  AnswerDto,
+  ChannelAuthDto,
+  CreateRoomDto,
+  MiniGameTickDto,
+} from './dto/adapta-g.dto';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -21,30 +27,33 @@ export class AdaptaGController {
 
   @Get(':pin')
   @Roles(Role.TEACHER, Role.STUDENT)
-  async getRoomState(@Param('pin') pin: string) {
-    return this.adaptaGService.getRoomState(pin);
+  async getRoomState(
+    @Request() req: AuthenticatedRequest,
+    @Param('pin') pin: string,
+  ) {
+    return this.adaptaGService.getRoomState(pin, req.user.sub);
+  }
+
+  @Post('pusher-auth')
+  @Roles(Role.TEACHER, Role.STUDENT)
+  async authorizeChannel(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: ChannelAuthDto,
+  ) {
+    return this.adaptaGService.authorizeChannel(
+      dto.socket_id,
+      dto.channel_name,
+      req.user.sub,
+    );
   }
 
   @Post('create')
   @Roles(Role.TEACHER)
   async createRoom(
     @Request() req: AuthenticatedRequest,
-    @Body('questionCount') questionCount: number,
-    @Body('mode') mode?: 'NORMAL' | 'DINERO',
-    @Body('miniGameRoute') miniGameRoute?: string,
-    @Body('miniGameDuration') miniGameDuration?: number,
-    @Body('paraleloId') paraleloId?: string,
-    @Body('gameQuestionCount') gameQuestionCount?: number,
+    @Body() dto: CreateRoomDto,
   ) {
-    return this.adaptaGService.createRoom(
-      req.user.sub,
-      questionCount,
-      mode,
-      miniGameRoute,
-      miniGameDuration,
-      paraleloId,
-      gameQuestionCount ?? 0,
-    );
+    return this.adaptaGService.createRoom(req.user.sub, dto);
   }
 
   @Post(':pin/join')
@@ -53,7 +62,7 @@ export class AdaptaGController {
     @Request() req: AuthenticatedRequest,
     @Param('pin') pin: string,
   ) {
-    return this.adaptaGService.joinRoom(pin, req.user.email, req.user.sub);
+    return this.adaptaGService.joinRoom(pin, req.user.sub);
   }
 
   @Post(':pin/start-minigame')
@@ -70,9 +79,9 @@ export class AdaptaGController {
   async miniGameTick(
     @Request() req: AuthenticatedRequest,
     @Param('pin') pin: string,
-    @Body('points') points: number,
+    @Body() dto: MiniGameTickDto,
   ) {
-    return this.adaptaGService.miniGameTick(pin, req.user.sub, points);
+    return this.adaptaGService.miniGameTick(pin, req.user.sub, dto.points);
   }
 
   @Post(':pin/start-question')
@@ -89,8 +98,12 @@ export class AdaptaGController {
   async answerQuestion(
     @Request() req: AuthenticatedRequest,
     @Param('pin') pin: string,
-    @Body('answerIndex') answerIndex: number,
+    @Body() dto: AnswerDto,
   ) {
-    return this.adaptaGService.answerQuestion(pin, req.user.sub, answerIndex);
+    return this.adaptaGService.answerQuestion(
+      pin,
+      req.user.sub,
+      dto.answerIndex,
+    );
   }
 }

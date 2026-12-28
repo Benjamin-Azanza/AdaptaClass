@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { MissionsService } from './missions.service';
+import { ListMissionsQueryDto } from './dto/list-missions.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -40,10 +41,10 @@ export class MissionsController {
   @Get()
   @Roles(Role.TEACHER)
   async listForTeacher(
-    @Query('paralelo_id') paraleloId: string,
+    @Query() query: ListMissionsQueryDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.missionsService.listForTeacher(req.user.sub, paraleloId);
+    return this.missionsService.listForTeacher(req.user.sub, query.paralelo_id);
   }
 
   @Get(':id/progress')

@@ -61,6 +61,7 @@ export class ParalelosController {
   }
 
   @Get(':id/ranking')
+  @Roles(Role.TEACHER, Role.STUDENT)
   async getRanking(
     @Param('id') id: string,
     @Request() req: AuthenticatedRequest,

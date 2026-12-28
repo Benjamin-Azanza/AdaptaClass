@@ -4,6 +4,7 @@ import { MissionsService } from '../missions/missions.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { HeartbeatDto } from './dto/heartbeat.dto';
 import { AttemptDto } from './dto/attempt.dto';
+import { classroomQuestions } from '../questions/question-rules';
 
 @Injectable()
 export class GameSessionsService {
@@ -58,6 +59,8 @@ export class GameSessionsService {
       throw new NotFoundException('Sesión no encontrada o no autorizada');
     }
 
+    await this.assertAnswerable(dto.question_id, studentId);
+
     const attempt = await this.prisma.questionAttempt.create({
       data: {
         student_id: studentId,
@@ -78,6 +81,24 @@ export class GameSessionsService {
     await this.missionsService.recalculateMissionsFor(studentId);
 
     return attempt;
+  }
+
+  // Archived questions count: a game may still be showing one just replaced.
+  private async assertAnswerable(questionId: string, studentId: string) {
+    const student = await this.prisma.student.findUnique({
+      where: { user_id: studentId },
+      select: { paralelo: { select: { id: true, teacher_id: true } } },
+    });
+    const paralelo = student?.paralelo;
+    const found =
+      paralelo &&
+      (await this.prisma.question.count({
+        where: {
+          id: questionId,
+          ...classroomQuestions(paralelo.teacher_id, paralelo.id),
+        },
+      }));
+    if (!found) throw new NotFoundException('Pregunta no encontrada');
   }
 
   async findOne(sessionId: string, studentId: string) {

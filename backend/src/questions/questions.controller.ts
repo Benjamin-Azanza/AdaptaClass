@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { QuestionsService } from './questions.service';
+import { ListQuestionsQueryDto } from './dto/list-questions.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -35,10 +36,10 @@ export class QuestionsController {
 
   @Get('questions')
   async getQuestions(
-    @Query('tema') tema: string,
+    @Query() query: ListQuestionsQueryDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.questionsService.listQuestions(req.user.sub, tema);
+    return this.questionsService.listQuestions(req.user.sub, query.tema);
   }
 
   @Patch('questions/:id')
