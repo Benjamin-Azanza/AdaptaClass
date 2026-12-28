@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:15
+        # Throwaway database that only lives for this job.
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: adaptaclass_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d adaptaclass_test"
+          --health-interval 2s
+          --health-retries 30
+
+    env:
+      # Makes the verify script use this database instead of starting Docker.
+      TEST_DATABASE_URL: postgresql://test:test@127.0.0.1:5432/adaptaclass_test
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # Clean install, lint, types, build and every test.
+      - run: node scripts/verify.mjs
