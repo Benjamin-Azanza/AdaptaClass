@@ -48,6 +48,14 @@ estándar de la licencia MIT es este:
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## Tutorial de Pirate Survival (código con licencia MIT)
+
+`pirate-survival-game` parte de
+[chongdashu/pirate-survival-beatemup](https://github.com/chongdashu/pirate-survival-beatemup).
+`Skeleton.ts`, `BootScene.ts` y `GameScene.ts` conservan entre el 43 % y el 53 % de las
+líneas de sus archivos de origen. Su README declara "MIT"; no incluye un archivo de
+licencia con el titular. Se aplica el mismo texto de arriba.
+
 ## Imágenes, sonidos y fuentes
 
 **La licencia MIT de arriba no los cubre.** Este proyecto no tiene permiso
@@ -59,15 +67,15 @@ Archivos idénticos a los de `phaserjs/examples`:
 |---|---|
 | `frontend/public/assets/audio` | 8 de 8 |
 | `frontend/public/assets/fonts` | 1 de 1 |
-| `frontend/public/assets/games/bank-panic` | 38 de 40 |
-| `frontend/public/assets/games/bomb-game` | 6 de 13 |
-| `frontend/public/assets/games/breakout` | 25 de 25 |
-| `frontend/public/assets/games/card-memory-game` | 20 de 20 |
+| `frontend/public/assets/games/bank-panic` | 36 de 38 |
+| `frontend/public/assets/games/bomb-game` | 6 de 10 |
+| `frontend/public/assets/games/breakout` | 3 de 3 |
+| `frontend/public/assets/games/card-memory-game` | 18 de 18 |
 | `frontend/public/assets/games/emoji-match` | 13 de 13 |
-| `frontend/public/assets/games/germs` | 28 de 31 |
-| `frontend/public/assets/games/pirate-survival` | 7 de 75 |
+| `frontend/public/assets/games/germs` | 27 de 30 |
+| `frontend/public/assets/games/pirate-survival` | 7 de 26 |
 | `frontend/public/assets/games/sliding-puzzle` | 13 de 13 |
-| `frontend/public/assets/games/snowmen-attack` | 23 de 23 |
+| `frontend/public/assets/games/snowmen-attack` | 22 de 22 |
 | `frontend/public/assets/games/tom` | 17 de 17 |
 | `frontend/public/assets/skies` | 2 de 2 |
 
@@ -79,6 +87,7 @@ Otros orígenes:
   dice "All rights reserved".
 - `assets/games/pirate-survival`: los fondos tienen credenciales de contenido que
   indican que se generaron con un modelo de imágenes de OpenAI. Los personajes
-  de `lobit/` se exportaron con Spriterrific, según su `index.md`.
+  de `lobit/` vienen de ese tutorial (12 de 12 archivos idénticos) y se exportaron
+  con Spriterrific.
 - `assets/games/pirate-survival/sounds` y el resto de archivos que no aparecen
   arriba: origen no documentado.
