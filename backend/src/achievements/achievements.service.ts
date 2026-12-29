@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { countCorrectAnswers } from '../game-sessions/attempts';
+import { countCorrectAnswers, PLAYED_SESSION } from '../game-sessions/attempts';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Minimum answered questions in a single session for the "perfect game"
@@ -114,7 +114,7 @@ export class AchievementsService {
       case 'FIRST_PLAY':
         return (
           (await this.prisma.gameSession.count({
-            where: { student_id: studentId },
+            where: { student_id: studentId, ...PLAYED_SESSION },
           })) > 0
         );
 

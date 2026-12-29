@@ -1,6 +1,14 @@
 import { schoolDay } from '../common/school-day';
 import { PrismaService } from '../prisma/prisma.service';
 
+/**
+ * A session counts as played once something happened in it. Opening a game is
+ * enough to create one.
+ */
+export const PLAYED_SESSION = {
+  OR: [{ minutos_jugados: { gt: 0 } }, { preguntas_intentadas: { gt: 0 } }],
+};
+
 /** Stores an answer and the session counters together. */
 export async function recordAttempt(
   prisma: PrismaService,

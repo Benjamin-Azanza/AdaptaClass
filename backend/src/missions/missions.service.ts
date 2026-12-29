@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { countCorrectAnswers } from '../game-sessions/attempts';
+import { countCorrectAnswers, PLAYED_SESSION } from '../game-sessions/attempts';
 import { PrismaService } from '../prisma/prisma.service';
 import { MissionType } from '@prisma/client';
 import { CreateMissionDto } from './dto/create-mission.dto';
@@ -321,6 +321,7 @@ export class MissionsService {
           where: {
             student_id: studentId,
             started_at: { gte: mission.created_at },
+            ...PLAYED_SESSION,
           },
           select: { game_id: true },
         });

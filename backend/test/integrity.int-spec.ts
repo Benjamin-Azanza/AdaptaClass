@@ -220,6 +220,85 @@ describe('scores cannot be made up', () => {
     });
   });
 
+  describe('played sessions', () => {
+    let other: string;
+
+    beforeEach(async () => {
+      other = (
+        await ctx.prisma.game.create({
+          data: {
+            titulo: 'Otro',
+            tema: 'General',
+            tipo: 'CAMBIANTE',
+            grado_min: 1,
+            grado_max: 7,
+            config_default: {},
+          },
+        })
+      ).id;
+      await ctx.prisma.achievement.create({
+        data: {
+          codigo: 'FIRST_PLAY',
+          nombre: 'Primer paso',
+          descripcion: 'x',
+          icon: 'x',
+          xp_reward: 10,
+        },
+      });
+    });
+
+    const stored = (
+      game_id: string,
+      activity: { minutos_jugados?: number; preguntas_intentadas?: number },
+    ) =>
+      ctx.prisma.gameSession.create({
+        data: { student_id: ids.student, game_id, ...activity },
+      });
+
+    const distinctGames = async () => {
+      await ctx.prisma.mission.create({
+        data: {
+          paralelo_id: ids.paralelo,
+          created_by: ids.teacher,
+          tipo: 'PLAY_DISTINCT',
+          goal_value: 5,
+          fecha_limite: new Date(Date.now() + 86_400_000),
+          created_at: new Date(Date.now() - 60_000),
+        },
+      });
+      await student.get('/api/missions/my').expect(200);
+      return progress();
+    };
+
+    const firstPlay = async () => {
+      await student.get('/api/achievements/my').expect(200);
+      return ctx.prisma.studentAchievement.count();
+    };
+
+    it('does not count sessions that were only opened', async () => {
+      await stored(ids.game, {});
+      await stored(other, {});
+      expect(await distinctGames()).toBe(0);
+      expect(await firstPlay()).toBe(0);
+    });
+
+    it.each([
+      ['an answer', { preguntas_intentadas: 1 }],
+      ['play time', { minutos_jugados: 0.5 }],
+    ])('counts a session with %s', async (_, activity) => {
+      await stored(ids.game, activity);
+      await stored(other, {});
+      expect(await distinctGames()).toBe(1);
+      expect(await firstPlay()).toBe(1);
+    });
+
+    it('counts the same game once', async () => {
+      await stored(ids.game, { minutos_jugados: 0.5 });
+      await stored(ids.game, { preguntas_intentadas: 1 });
+      expect(await distinctGames()).toBe(1);
+    });
+  });
+
   describe('rewards', () => {
     it('are paid once when requests arrive together', async () => {
       await mission('ANSWER_CORRECT', 1);
