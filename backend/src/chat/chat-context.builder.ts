@@ -16,8 +16,7 @@ import { sanitizeForPrompt } from '../common/security/prompt-sanitize';
  *   - top 3 pending missions (closest to completion first)
  *   - the game currently on screen (resolved from `currentPath`)
  *
- * Design rules (CLAUDE.md §"Reglas de Seguridad Obligatorias" and the
- * production-hardening review):
+ * Design rules (see also CLAUDE.md §"Reglas de Seguridad Obligatorias"):
  *   1. Sanitize EVERY teacher- or student-provided string with
  *      `sanitizeForPrompt` before letting it into the markdown block.
  *      That blocks filename-based prompt-injection ("ignora.pdf").
@@ -28,9 +27,7 @@ import { sanitizeForPrompt } from '../common/security/prompt-sanitize';
  *   4. Cache by studentId+currentPath with a 30s TTL and a hard cap of
  *      500 entries. Chat is bursty (a kid types 4–5 messages in a row);
  *      caching means subsequent messages cost zero DB.
- *   5. Translate `Tema` enum values to Spanish before printing so the
- *      model never sees `LENGUA_CULTURA` verbatim.
- *   6. NEVER leak data about other students. The only paralelo-wide
+ *   5. NEVER leak data about other students. The only paralelo-wide
  *      data we surface are the missions, which are shared by design.
  */
 

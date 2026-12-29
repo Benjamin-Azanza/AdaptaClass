@@ -1,5 +1,4 @@
 // Prisma schema for Adapta Class
-// Based on: adapta-class-documento-tecnico.md — Sección 4
 
 generator client {
   provider = "prisma-client-js"

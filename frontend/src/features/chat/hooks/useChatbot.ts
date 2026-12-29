@@ -26,8 +26,7 @@ interface UseChatbotResult {
 }
 
 /**
- * In-memory chat state. Persistent history is explicitly v2 (see
- * CLAUDE.md "Chatbot / Pendientes que NO entran en v1"). When the user
+ * In-memory chat state; the history is not stored. When the user
  * closes the FAB and reopens it the history stays for the same browser
  * session; reload clears it.
  */

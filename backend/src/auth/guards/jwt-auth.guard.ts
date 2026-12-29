@@ -42,8 +42,8 @@ export class JwtAuthGuard implements CanActivate {
 
   /**
    * Source of truth is the httpOnly access_token cookie.
-   * The Authorization: Bearer header is no longer accepted — see
-   * CLAUDE.md "JWT en localStorage" for why.
+   * The Authorization: Bearer header is not accepted: scripts in the page
+   * cannot read an httpOnly cookie.
    */
   private extractToken(request: Request): string | undefined {
     // ACCESS_COOKIE is a module-level constant — object injection false positive.
