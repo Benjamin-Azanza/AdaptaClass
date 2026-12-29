@@ -7,6 +7,12 @@ import { AttemptDto } from './dto/attempt.dto';
 import { recordAttempt } from './attempts';
 import { classroomQuestions } from '../questions/question-rules';
 
+// Games report every 30 s. A minute absorbs a late beat, or a background tab
+// that the browser slows down, without paying for time nobody was there.
+const MAX_MINUTES_PER_BEAT = 1;
+/** Largest value of the column, Decimal(5,2). */
+const MAX_SESSION_MINUTES = 999.99;
+
 @Injectable()
 export class GameSessionsService {
   constructor(
@@ -52,9 +58,19 @@ export class GameSessionsService {
         session.started_at.getTime(),
         student.tiempo_contado_hasta?.getTime() ?? 0,
       );
+      // Read again under the lock: another beat may have added to it.
+      const current = await tx.gameSession.findUniqueOrThrow({
+        where: { id: sessionId },
+        select: { minutos_jugados: true },
+      });
       const minutes = Math.max(
         0,
-        Math.min(dto.played_minutes, (now.getTime() - from) / 60_000),
+        Math.min(
+          dto.played_minutes,
+          MAX_MINUTES_PER_BEAT,
+          (now.getTime() - from) / 60_000,
+          MAX_SESSION_MINUTES - Number(current.minutos_jugados),
+        ),
       );
       await tx.student.update({
         where: { user_id: studentId },
@@ -62,7 +78,12 @@ export class GameSessionsService {
       });
       return tx.gameSession.update({
         where: { id: sessionId },
-        data: { minutos_jugados: { increment: minutes } },
+        data: {
+          // Rounded here so that float noise cannot overflow the column.
+          minutos_jugados: Number(
+            (Number(current.minutos_jugados) + minutes).toFixed(2),
+          ),
+        },
       });
     });
 

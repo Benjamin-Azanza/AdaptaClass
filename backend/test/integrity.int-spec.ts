@@ -167,10 +167,48 @@ describe('scores cannot be made up', () => {
 
     it('cannot exceed the time since the session started', async () => {
       const id = await session();
-      await startedMinutesAgo(2);
+      await startedMinutesAgo(0.5);
       await beat(id, 500).expect(201);
-      expect(await total()).toBeLessThan(2.1);
-      expect(await total()).toBeGreaterThan(1.9);
+      expect(await total()).toBeLessThan(0.6);
+      expect(await total()).toBeGreaterThan(0.4);
+    });
+
+    // A beat stands for at most a minute, however long the tab was left open.
+    it.each([5, 18])(
+      'does not count %i idle hours reported in one beat',
+      async (hours) => {
+        const id = await session();
+        await startedMinutesAgo(hours * 60);
+        await beat(id, 9999).expect(201);
+        expect(await total()).toBe(1);
+      },
+    );
+
+    it('adds up consecutive normal beats', async () => {
+      const id = await session();
+      await startedMinutesAgo(10);
+      await ctx.prisma.student.update({
+        where: { user_id: ids.student },
+        data: { tiempo_contado_hasta: new Date(Date.now() - 30_000) },
+      });
+      await beat(id, 0.5).expect(201);
+      await ctx.prisma.student.update({
+        where: { user_id: ids.student },
+        data: { tiempo_contado_hasta: new Date(Date.now() - 30_000) },
+      });
+      await beat(id, 0.5).expect(201);
+      expect(await total()).toBe(1);
+    });
+
+    it('stops at the most a session can hold', async () => {
+      const id = await session();
+      await startedMinutesAgo(2000);
+      await ctx.prisma.gameSession.update({
+        where: { id },
+        data: { minutos_jugados: 999.9 },
+      });
+      await beat(id, 0.5).expect(201);
+      expect(await total()).toBe(999.99);
     });
 
     it('is not multiplied by parallel sessions', async () => {
@@ -178,7 +216,7 @@ describe('scores cannot be made up', () => {
       await startedMinutesAgo(2);
       await Promise.all(sessions.map((id) => beat(id, 2).expect(201)));
       await beat(sessions[0], 2).expect(201);
-      expect(await total()).toBeLessThan(2.1);
+      expect(await total()).toBeLessThan(1.1);
     });
   });
 
