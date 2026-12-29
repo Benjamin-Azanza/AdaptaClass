@@ -16,7 +16,7 @@ import { sanitizeForPrompt } from '../common/security/prompt-sanitize';
  *   - top 3 pending missions (closest to completion first)
  *   - the game currently on screen (resolved from `currentPath`)
  *
- * Design rules (see also CLAUDE.md §"Reglas de Seguridad Obligatorias"):
+ * Design rules (see also docs/plan.md "Seguridad"):
  *   1. Sanitize EVERY teacher- or student-provided string with
  *      `sanitizeForPrompt` before letting it into the markdown block.
  *      That blocks filename-based prompt-injection ("ignora.pdf").
@@ -59,7 +59,7 @@ export class ChatContextBuilder {
 
   // Receiver object with no prototype so that even if a malicious key
   // somehow reached us, `__proto__`/`constructor` assignments would not
-  // pollute Object.prototype. See CLAUDE.md §"Reglas de Seguridad" #2.
+  // pollute Object.prototype.
   private readonly cache = new Map<string, CacheEntry>();
 
   constructor(

@@ -63,3 +63,11 @@ coverage/
 
 backend/dist/
 backend/tsconfig.build.tsbuildinfo
+
+# Local working notes
+/AGENTS.md
+/CLAUDE.md
+/CONTEXT.md
+/PENDIENTES.md
+/docs/tasks.md
+/docs/entregables/

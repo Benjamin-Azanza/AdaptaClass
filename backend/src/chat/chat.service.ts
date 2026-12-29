@@ -127,7 +127,7 @@ export class ChatService {
   }
 
   /**
-   * Core entrypoint. The flow is documented in CLAUDE.md "Chatbot":
+   * Core entrypoint. The flow is documented in docs/plan.md "Asistente":
    *   1. sanitize → reject injection patterns with a friendly canned reply
    *   2. intent router → DB-backed handlers (zero tokens)
    *   3. LLM fallback (only if the paralelo opted in), cache-backed,

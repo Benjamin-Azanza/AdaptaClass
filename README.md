@@ -34,20 +34,10 @@ flowchart LR
   S -.->|avisos en vivo| N
 ```
 
-**Navegador.** React, Vite y Tailwind. Los minijuegos son escenas de Phaser que
-avisan a React de cada respuesta.
-
-**API.** NestJS con Prisma. Comprueba la sesión, el rol y a quién pertenece cada
-recurso, y calcula puntos, misiones y tiempo jugado. Los permisos por ruta están
-en [docs/permisos.md](docs/permisos.md).
-
-**PostgreSQL.** Guarda cuentas, paralelos, preguntas, sesiones y respuestas.
-
-**Redis.** Guarda salas en vivo, borradores, caché y límites de uso. Sin él, la
-API usa la memoria del proceso u omite la función.
-
-**Servicios externos.** Un proveedor de IA compatible con OpenAI (Groq por
-defecto) y Pusher para las partidas en vivo.
+Un monolito modular: el navegador muestra y el servidor decide permisos, aciertos,
+puntos y tiempo. Redis y los servicios externos son opcionales. Requisitos en
+[docs/spec.md](docs/spec.md), diseño en [docs/plan.md](docs/plan.md) y permisos por ruta
+en [docs/seguridad/permisos.md](docs/seguridad/permisos.md).
 
 ## Decisiones
 
@@ -58,19 +48,14 @@ defecto) y Pusher para las partidas en vivo.
 
 ## Cómo se usa la IA dentro del producto
 
-**Validación de la salida.** Cada pregunta generada debe tener texto, cuatro
-opciones distintas y una sola respuesta señalada, dentro de un largo máximo. Las
-que no cumplen se descartan, y el docente revisa el resto antes de guardarlas.
-El texto de usuarios que entra en el contexto del asistente se limpia antes.
+- **Se valida lo que devuelve.** Las preguntas mal formadas se descartan y el docente
+  revisa el resto antes de guardarlas.
+- **El asistente responde primero desde la base de datos** y consulta el modelo solo
+  cuando hace falta.
+- **Hay límites de uso** por docente y por estudiante.
+- **Si el proveedor falla o no hay clave,** la aplicación sigue funcionando y avisa.
 
-**Límites de uso.** 5 generaciones por minuto por docente, archivos de hasta
-10 MB, las primeras 4000 palabras y 30 preguntas como máximo. El asistente
-admite 20 mensajes por minuto, de los que 3 pueden llegar al modelo.
-
-**Si el proveedor falla.** La API espera 35 segundos, reintenta dos veces y
-responde con un mensaje que dice si es cuota, credenciales o falta de respuesta.
-El asistente contesta con un mensaje fijo y sus botones de ayuda. Sin clave de
-IA, la aplicación funciona y solo se apagan la generación y el modelo.
+Detalle y valores en [docs/plan.md](docs/plan.md#asistente).
 
 ## Cómo ejecutarlo y probarlo
 
@@ -136,7 +121,7 @@ principal del backend.
 - Sin Redis, los límites de uso se cuentan en memoria; si Redis falla, dejan pasar.
 - El frontend no tiene pruebas automáticas.
 - No se han probado con servicios reales Pusher, Redis ni el proveedor de IA en
-  la última revisión. Las pantallas tampoco se revisaron en un navegador, y el
+  la última revisión. En un navegador solo se recorrió el flujo principal, y el
   flujo de integración continua no se ha ejecutado en GitHub.
 
 ## Código y archivos de terceros

@@ -60,8 +60,4 @@ sale de la cookie, nunca del cuerpo de la petición.
 
 ## Límites conocidos
 
-- El navegador recibe las respuestas correctas de los minijuegos, en
-  `/games/:id/questions` y en la sala, para mostrar al momento si se acertó. Un
-  estudiante puede leerlas. Los puntos, las misiones y las estadísticas los
-  calcula el servidor.
 - Los jugadores de una sala ven el nombre y el puntaje de los demás.

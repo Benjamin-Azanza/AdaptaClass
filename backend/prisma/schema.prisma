@@ -107,7 +107,7 @@ model Paralelo {
   activo         Boolean  @default(true)
   created_at     DateTime @default(now())
 
-  // ─── Chatbot config (per-paralelo, see CLAUDE.md "Chatbot") ──────────
+  // ─── Chatbot config (per-paralelo, see docs/plan.md "Asistente") ──────────
   // Master switch — when false, the floating widget never renders in the
   // student shell. Default true so the chatbot is on out of the box.
   chatbot_enabled            Boolean  @default(true)
