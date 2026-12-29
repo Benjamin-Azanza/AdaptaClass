@@ -21,17 +21,19 @@ describe('live rooms when storage fails', () => {
 
   beforeAll(async () => {
     ctx = await createTestApp();
-    const rooms = ctx.app.get(AdaptaGRedisService);
-    rooms.client = {
-      get: (key: string) =>
-        down.get ? refused() : Promise.resolve(stored.get(key) ?? null),
-      set: (key: string, value: string) => {
-        if (down.set) return refused();
-        stored.set(key, value);
-        return Promise.resolve('OK');
+    // The client is private: replaced without going through the types.
+    Object.assign(ctx.app.get(AdaptaGRedisService), {
+      client: {
+        get: (key: string) =>
+          down.get ? refused() : Promise.resolve(stored.get(key) ?? null),
+        set: (key: string, value: string) => {
+          if (down.set) return refused();
+          stored.set(key, value);
+          return Promise.resolve('OK');
+        },
+        quit: () => Promise.resolve('OK'),
       },
-      quit: () => Promise.resolve('OK'),
-    };
+    });
   });
   afterAll(() => ctx.app.close());
 
