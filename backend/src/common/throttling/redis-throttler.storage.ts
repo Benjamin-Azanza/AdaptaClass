@@ -13,9 +13,8 @@ type ThrottlerStorageRecord = {
 
 /**
  * @nestjs/throttler storage backed by ioredis so the rate limit survives
- * across serverless function instances (the default in-memory storage gives
- * each cold start its own counter, which on serverless hosting effectively disables the
- * throttle).
+ * across restarts and instances of the API (the default in-memory storage
+ * gives each process its own counter).
  *
  * Fails open: if Redis is unreachable, we return a record that lets the
  * request through and log a warning. Better to skip throttling than to 500

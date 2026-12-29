@@ -203,14 +203,8 @@ export const GameConsoleWrapper: React.FC<GameConsoleWrapperProps> = ({
     document.addEventListener('gesturestart', blockGesture, { passive: false } as any);
     document.addEventListener('gesturechange', blockGesture, { passive: false } as any);
 
-    // NOTE: previously this effect overwrote the <meta name="viewport"> with
-    // `maximum-scale=1, user-scalable=no` while the game was running. That
-    // forced the browser back to initial-scale=1 the moment the student
-    // entered any game — overriding whatever browser zoom (Ctrl +/-) they
-    // had applied. Symptom reported by the user: "in Vercel I need to zoom
-    // out to 70% on every page, but the game pages snap back to 100% and
-    // look huge". The touch/gesture handlers above already prevent pinch
-    // zoom on mobile, so leaving the meta tag untouched is safe.
+    // The viewport meta tag is left alone: overriding it undid the browser zoom.
+    // The touch handlers above already block pinch zoom on mobile.
 
     return () => {
       html.style.overflow = origHtmlOverflow;
