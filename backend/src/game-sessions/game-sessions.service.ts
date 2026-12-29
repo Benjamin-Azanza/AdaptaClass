@@ -21,6 +21,9 @@ export class GameSessionsService {
   ) {}
 
   async createSession(dto: CreateSessionDto, studentId: string) {
+    const game = await this.prisma.game.count({ where: { id: dto.game_id } });
+    if (!game) throw new NotFoundException('Juego no encontrado');
+
     return this.prisma.gameSession.create({
       data: {
         student_id: studentId,

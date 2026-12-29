@@ -299,6 +299,16 @@ describe('scores cannot be made up', () => {
     });
   });
 
+  describe('starting a session', () => {
+    it('answers 404 for a game that does not exist', async () => {
+      await student
+        .post('/api/game-sessions')
+        .send({ game_id: '00000000-0000-4000-8000-000000000000' })
+        .expect(404);
+      expect(await ctx.prisma.gameSession.count()).toBe(0);
+    });
+  });
+
   describe('rewards', () => {
     it('are paid once when requests arrive together', async () => {
       await mission('ANSWER_CORRECT', 1);
