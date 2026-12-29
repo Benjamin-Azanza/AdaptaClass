@@ -177,7 +177,14 @@ export function useGameSession(buildGame: BuildGame) {
       if (adaptaPin && question_id) {
         // We use dynamic import to avoid circular dependencies if any, or just import it at top
         import('../services/adapta-g.service').then(({ adaptaGService }) => {
-          adaptaGService.miniGameTick(adaptaPin, question_id, answer).catch(err => console.error('MiniGameTick Error', err));
+          // Sending it again is safe: each question gives points only once.
+          const send = () => {
+            adaptaGService.miniGameTick(adaptaPin, question_id, answer).catch(err => {
+              console.error('MiniGameTick Error', err);
+              window.dispatchEvent(new CustomEvent('game:pointsLost', { detail: send }));
+            });
+          };
+          send();
         });
       }
 

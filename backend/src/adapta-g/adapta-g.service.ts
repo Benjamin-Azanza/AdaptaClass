@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomInt, randomUUID } from 'crypto';
 import {
@@ -83,6 +84,30 @@ export class AdaptaGService {
     }[who];
     if (!allowed) throw new NotFoundException('Sala no encontrada');
     return room;
+  }
+
+  /**
+   * Stores an answer before the room changes and returns whether it was right.
+   * If saving the room then fails, the retry finds the answer here and keeps it.
+   */
+  private async saveAnswer(data: Parameters<typeof recordAttempt>[1]) {
+    try {
+      const stored = await this.prisma.questionAttempt.findFirst({
+        where: {
+          game_session_id: data.game_session_id,
+          question_id: data.question_id,
+        },
+        orderBy: { answered_at: 'asc' },
+      });
+      if (stored) return stored.correcta;
+      await recordAttempt(this.prisma, data);
+      return data.correcta;
+    } catch (err) {
+      this.logger.error(`Failed to save QuestionAttempt: ${String(err)}`);
+      throw new ServiceUnavailableException(
+        'No se pudo guardar tu respuesta. Inténtalo de nuevo.',
+      );
+    }
   }
 
   async authorizeChannel(socketId: string, channel: string, userId: string) {
@@ -252,26 +277,25 @@ export class AdaptaGService {
                   ?.rutaJuego === room.miniGameRoute,
             );
           }
-          if (!game) {
-            game = await this.prisma.game.findFirst(); // Fallback
-          }
+          game ??= await this.prisma.game.findFirstOrThrow(); // Fallback
 
-          if (game) {
-            await this.prisma.gameSession.create({
-              data: {
-                id: sessionId,
-                student_id: studentId,
-                game_id: game.id,
-                minutos_jugados: 0,
-                preguntas_correctas: 0,
-                preguntas_intentadas: 0,
-              },
-            });
-          }
+          await this.prisma.gameSession.create({
+            data: {
+              id: sessionId,
+              student_id: studentId,
+              game_id: game.id,
+              minutos_jugados: 0,
+              preguntas_correctas: 0,
+              preguntas_intentadas: 0,
+            },
+          });
         } catch (err) {
           this.logger.error(
             `Failed to create GameSession for student ${studentId}`,
             err,
+          );
+          throw new ServiceUnavailableException(
+            'No se pudo entrar a la sala. Inténtalo de nuevo.',
           );
         }
 
@@ -419,18 +443,12 @@ export class AdaptaGService {
           throw new BadRequestException('Ya terminaste');
 
         const question = room.questions[player.currentQuestionIndex];
-        const correct = answerIndex === question.respuestaCorrecta;
-
-        if (player.gameSessionId) {
-          await recordAttempt(this.prisma, {
-            student_id: studentId,
-            question_id: question.id,
-            game_session_id: player.gameSessionId,
-            correcta: correct,
-          }).catch((err) =>
-            this.logger.error(`Failed to save QuestionAttempt: ${err}`),
-          );
-        }
+        const correct = await this.saveAnswer({
+          student_id: studentId,
+          question_id: question.id,
+          game_session_id: player.gameSessionId,
+          correcta: answerIndex === question.respuestaCorrecta,
+        });
 
         let moneyEarned = 0;
         if (correct) {
@@ -444,21 +462,18 @@ export class AdaptaGService {
         }
 
         player.currentQuestionIndex++;
+        const finished = player.currentQuestionIndex >= room.questions.length;
+        // The first player to finish ends the game for everyone.
+        if (finished) room.state = 'FINISHED';
         await this.redisService.saveRoom(pin, room);
 
         // Notify teacher ranking update
         emit('player-score-update', {
           id: studentId,
           money: player.money,
-          finished: player.currentQuestionIndex >= room.questions.length,
+          finished,
         });
-
-        // Check if this player finished all questions
-        if (player.currentQuestionIndex >= room.questions.length) {
-          // Auto-finish the game for everyone
-          room.state = 'FINISHED';
-          await this.redisService.saveRoom(pin, room);
-
+        if (finished) {
           const ranking = Object.values(room.players).sort(
             (a, b) => b.money - a.money,
           );
@@ -482,18 +497,12 @@ export class AdaptaGService {
 
       const question = room.questions[room.currentQuestionIndex];
       let pointsEarned = 0;
-      const correct = answerIndex === question.respuestaCorrecta;
-
-      if (room.players[studentId].gameSessionId) {
-        await recordAttempt(this.prisma, {
-          student_id: studentId,
-          question_id: question.id,
-          game_session_id: room.players[studentId].gameSessionId,
-          correcta: correct,
-        }).catch((err) =>
-          this.logger.error(`Failed to save QuestionAttempt: ${err}`),
-        );
-      }
+      const correct = await this.saveAnswer({
+        student_id: studentId,
+        question_id: question.id,
+        game_session_id: room.players[studentId].gameSessionId,
+        correcta: answerIndex === question.respuestaCorrecta,
+      });
 
       if (correct) {
         const timeElapsed = Date.now() - (room.questionStartedAt || Date.now());

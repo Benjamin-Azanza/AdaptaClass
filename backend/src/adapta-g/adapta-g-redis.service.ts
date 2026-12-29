@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
@@ -87,9 +92,18 @@ export class AdaptaGRedisService implements OnModuleDestroy {
     return `adaptag:room:${pin}`;
   }
 
+  // A failure is thrown: answering as if the room had been saved would lose
+  // points, and "not found" would tell players the room is gone.
+  private unavailable(action: string, pin: string, err: unknown): never {
+    this.logger.warn(`Failed to ${action} room ${pin}: ${String(err)}`);
+    throw new ServiceUnavailableException(
+      'La sala no está disponible en este momento. Inténtalo de nuevo.',
+    );
+  }
+
   async saveRoom(pin: string, state: AdaptaGRoomState): Promise<void> {
     if (!this.client) {
-      this.localFallback.set(pin, state);
+      this.localFallback.set(pin, structuredClone(state));
       return;
     }
     try {
@@ -100,21 +114,21 @@ export class AdaptaGRedisService implements OnModuleDestroy {
         ROOM_TTL_SECONDS,
       );
     } catch (err) {
-      this.logger.warn(`Failed to save room ${pin}: ${err}`);
+      this.unavailable('save', pin, err);
     }
   }
 
   async getRoom(pin: string): Promise<AdaptaGRoomState | null> {
     if (!this.client) {
-      return this.localFallback.get(pin) || null;
+      // A copy, as with Redis: changes count only once they are saved.
+      return structuredClone(this.localFallback.get(pin) ?? null);
     }
     try {
       const raw = await this.client.get(this.roomKey(pin));
       if (!raw) return null;
       return JSON.parse(raw) as AdaptaGRoomState;
     } catch (err) {
-      this.logger.warn(`Failed to read room ${pin}: ${err}`);
-      return null;
+      this.unavailable('read', pin, err);
     }
   }
 

@@ -7,6 +7,7 @@ import {
   roomChannel,
   type RoomQuestion,
 } from '../../games/services/adapta-g.service';
+import { getApiErrorMessage } from '../../../lib/httpErrors';
 import { routePaths } from '../../../app/router/routePaths';
 
 export function StudentAdaptaGPlayPage() {
@@ -22,6 +23,10 @@ export function StudentAdaptaGPlayPage() {
   const [answered, setAnswered] = useState(false);
   const [answerResult, setAnswerResult] = useState<{ correct: boolean, points: number, total: number, nextIndex?: number, finished?: boolean } | null>(null);
 
+  const [error, setError] = useState<string | null>(null);
+  // Changing it runs the effect again, which reloads the room.
+  const [reload, setReload] = useState(0);
+
   useEffect(() => {
     const key = import.meta.env.VITE_PUSHER_KEY;
     const cluster = import.meta.env.VITE_PUSHER_CLUSTER;
@@ -29,6 +34,7 @@ export function StudentAdaptaGPlayPage() {
 
     // Fetch initial state to catch up
     adaptaGService.getRoomState(pin).then(res => {
+      setError(null);
       if (res.data) {
         setGameState(res.data.state);
         setMode(res.data.mode || 'NORMAL');
@@ -44,12 +50,13 @@ export function StudentAdaptaGPlayPage() {
           // Actually, if we just let them click next, it's fine.
         }
       }
-    }).catch(console.error);
+    }).catch((err) => setError(getApiErrorMessage(err, 'No se pudo cargar la sala.')));
 
     const pusher = createRoomPusher(key, cluster);
     const channel = pusher.subscribe(roomChannel(pin));
 
     channel.bind('minigame-started', () => {
+      setError(null);
       setGameState('MINIGAME');
     });
 
@@ -57,6 +64,7 @@ export function StudentAdaptaGPlayPage() {
       // Normal synchronous mode
       setGameState('PLAYING');
       setCurrentQuestion(data);
+      setError(null);
       setAnswered(false);
       setAnswerResult(null);
     });
@@ -71,6 +79,7 @@ export function StudentAdaptaGPlayPage() {
     });
 
     channel.bind('game-finished', () => {
+      setError(null);
       setGameState('FINISHED');
     });
 
@@ -79,11 +88,12 @@ export function StudentAdaptaGPlayPage() {
       pusher.unsubscribe(roomChannel(pin));
       pusher.disconnect();
     };
-  }, [pin]);
+  }, [pin, reload]);
 
   const handleAnswer = async (index: number) => {
     if (answered || !pin) return;
     setAnswered(true);
+    setError(null);
     try {
       const res = await adaptaGService.answerQuestion(pin, index);
       setAnswerResult({
@@ -94,7 +104,7 @@ export function StudentAdaptaGPlayPage() {
         finished: res.data.finished
       });
     } catch (err) {
-      console.error(err);
+      setError(getApiErrorMessage(err, 'No se pudo enviar tu respuesta.'));
       setAnswered(false);
     }
   };
@@ -119,7 +129,19 @@ export function StudentAdaptaGPlayPage() {
   return (
     <StudentShell title="Adapta - G">
       <div className="flex min-h-[70vh] flex-col items-center justify-center">
-        
+        {error && (
+          <div role="alert" className="mb-md border-4 border-on-background bg-error-container p-md text-center font-bold">
+            <p>{error}</p>
+            {gameState === 'PLAYING' && currentQuestion ? (
+              <p>Vuelve a elegir tu respuesta.</p>
+            ) : (
+              <button onClick={() => setReload((n) => n + 1)} className="mt-sm border-2 border-on-background bg-surface px-md py-xs uppercase">
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
+
         {gameState === 'LOBBY' && (
           <div className="animate-pulse space-y-md text-center">
             <h2 className="font-headline text-4xl font-bold uppercase text-primary">¡Estás dentro!</h2>
