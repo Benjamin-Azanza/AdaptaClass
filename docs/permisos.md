@@ -48,7 +48,7 @@ sale de la cookie, nunca del cuerpo de la petición.
 | GET `/notifications/pending` | estudiante | avisos | sesión | rol |
 | PATCH `/notifications/:id/read` | estudiante | aviso | propio | dueño |
 | POST `/paralelos` | docente | paralelo | sesión | rol |
-| POST `/paralelos/join` | estudiante | paralelo | requiere el código | rol |
+| POST `/paralelos/join` | estudiante | paralelo | requiere el código; límite de intentos | rol, `integrity` |
 | POST `/paralelos/leave` | estudiante | paralelo | sesión | rol |
 | GET `/paralelos` | docente | paralelos | solo los propios | sin contraseñas |
 | GET `/paralelos/:id` | docente | paralelo | propio | dueño |
@@ -60,7 +60,8 @@ sale de la cookie, nunca del cuerpo de la petición.
 
 ## Límites conocidos
 
-- Los jugadores de una sala reciben las respuestas correctas del minijuego, y los
-  juegos las reciben en `/games/:id/questions`: se corrigen en el navegador.
-- Los puntos del minijuego los calcula el navegador; solo se limita su rango.
+- El navegador recibe las respuestas correctas de los minijuegos, en
+  `/games/:id/questions` y en la sala, para mostrar al momento si se acertó. Un
+  estudiante puede leerlas. Los puntos, las misiones y las estadísticas los
+  calcula el servidor.
 - Los jugadores de una sala ven el nombre y el puntaje de los demás.
