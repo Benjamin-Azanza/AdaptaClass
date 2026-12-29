@@ -217,9 +217,9 @@ export class AdaptaGService {
       opciones: q.opciones,
     }));
 
-    // Minigame questions carry the correct answer because the Phaser scene
-    // scores locally (same contract as GET /games/:id/questions). They're a
-    // disjoint set from the kahoot questions, so this doesn't leak answers.
+    // Minigame questions carry the correct answer so that the scene can show at
+    // once whether it was right; the server decides the points. None of them
+    // are asked again in the quiz rounds.
     const gameQuestions = (room.gameQuestions ?? []).map((q) => ({
       id: q.id,
       index: q.index,
