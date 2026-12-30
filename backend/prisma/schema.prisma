@@ -1,5 +1,4 @@
 // Prisma schema for Adapta Class
-// Based on: adapta-class-documento-tecnico.md — Sección 4
 
 generator client {
   provider = "prisma-client-js"
@@ -72,6 +71,8 @@ model User {
 }
 
 model Student {
+  /// Play time up to here is already credited.
+  tiempo_contado_hasta DateTime?
   user_id         String    @id
   nombre          String
   puntos_xp       Int       @default(0)
@@ -89,7 +90,6 @@ model Student {
 model Teacher {
   user_id String @id
   nombre  String
-  cedula  String? @unique
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
@@ -107,7 +107,7 @@ model Paralelo {
   activo         Boolean  @default(true)
   created_at     DateTime @default(now())
 
-  // ─── Chatbot config (per-paralelo, see CLAUDE.md "Chatbot") ──────────
+  // ─── Chatbot config (per-paralelo, see docs/plan.md "Asistente") ──────────
   // Master switch — when false, the floating widget never renders in the
   // student shell. Default true so the chatbot is on out of the box.
   chatbot_enabled            Boolean  @default(true)
@@ -196,6 +196,8 @@ model Question {
   texto              String
   opciones           Json
   respuesta_correcta String
+  /// Replaced or deleted: never offered again, kept for the answer history.
+  archivada          Boolean           @default(false)
   created_at         DateTime          @default(now())
 
   teacher   User              @relation("TeacherQuestions", fields: [teacher_id], references: [id], onDelete: Cascade)

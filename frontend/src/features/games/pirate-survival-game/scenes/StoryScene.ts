@@ -200,7 +200,7 @@ export class StoryScene extends Phaser.Scene {
       
       btnBg.on('pointerdown', () => {
         if (q && q.id) {
-          window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: q.id, correct: isCorrect } }));
+          window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: q.id, answer: optText, correct: isCorrect } }));
         }
         if (isCorrect) {
           // Correct!

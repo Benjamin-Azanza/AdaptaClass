@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { NamedThrottlerGuard } from '../common/throttling/named-throttler.guard';
+import type { AuthenticatedRequest } from '../common/types/authenticated-request';
 
 /**
  * Throttles `POST /ai/generate-questions` by authenticated userId rather than
@@ -11,12 +12,15 @@ import { ThrottlerGuard } from '@nestjs/throttler';
  * JwtAuthGuard, but defense in depth).
  */
 @Injectable()
-export class AiThrottlerGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, any>): Promise<string> {
-    const userId = req?.user?.sub;
+export class AiThrottlerGuard extends NamedThrottlerGuard {
+  protected readonly names = ['ai-generate'];
+
+  protected getTracker(req: Record<string, any>): Promise<string> {
+    const { user, ip } = req as Partial<AuthenticatedRequest>;
+    const userId = user?.sub;
     if (typeof userId === 'string' && userId.length > 0) {
-      return `user:${userId}`;
+      return Promise.resolve(`user:${userId}`);
     }
-    return `ip:${req?.ip ?? 'unknown'}`;
+    return Promise.resolve(`ip:${ip ?? 'unknown'}`);
   }
 }

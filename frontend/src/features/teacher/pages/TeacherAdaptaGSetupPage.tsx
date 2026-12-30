@@ -68,10 +68,15 @@ export function TeacherAdaptaGSetupPage() {
       });
   }, []);
 
+  // The server rejects bigger rooms (CreateRoomDto).
+  const MAX_ROOM_QUESTIONS = 200;
   // Questions available for a paralelo (exact match, mirroring the Bank page
   // filter). "General" keeps only the unassigned ones.
   const countForParalelo = (id: string) =>
-    allQuestions.filter((q) => (id === GENERAL ? q.paralelo_id == null : q.paralelo_id === id)).length;
+    Math.min(
+      MAX_ROOM_QUESTIONS,
+      allQuestions.filter((q) => (id === GENERAL ? q.paralelo_id == null : q.paralelo_id === id)).length,
+    );
 
   const availableCount = countForParalelo(filterParaleloId);
   const hasGame = selectedGameRoute !== '';

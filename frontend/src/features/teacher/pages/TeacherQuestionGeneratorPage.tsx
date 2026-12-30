@@ -94,6 +94,8 @@ export function TeacherQuestionGeneratorPage() {
         kind: 'error',
         message: getApiErrorMessage(error, 'Hubo un error al guardar las preguntas manuales.'),
       });
+      // The form only clears what was saved.
+      throw error;
     }
   };
 

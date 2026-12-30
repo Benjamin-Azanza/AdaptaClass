@@ -18,9 +18,20 @@ import type {
   ChatCompletionMessageParam,
 } from 'openai/resources/chat/completions';
 import * as mammoth from 'mammoth';
+import type { QuestionDto } from '../questions/dto/question.dto';
+import { QuestionsService } from '../questions/questions.service';
+import {
+  ACTIVE_QUESTION,
+  areDistinct,
+  MAX_OPCION_LEN,
+  MAX_TEXTO_LEN,
+  OPTIONS_PER_QUESTION,
+} from '../questions/question-rules';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const pdfParse = require('pdf-parse');
+const pdfParse = require('pdf-parse') as (
+  data: Buffer,
+) => Promise<{ text: string }>;
 
 type NormalizedQuestion = {
   texto: string;
@@ -29,40 +40,44 @@ type NormalizedQuestion = {
 };
 
 const CACHE_FRESHNESS_DAYS = 7;
-const MAX_TEXTO_LEN = 500;
-const MAX_OPCION_LEN = 200;
-const OPTIONS_PER_QUESTION = 4;
 
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private openai: OpenAI;
+  private readonly openai: OpenAI | null;
 
   constructor(
     private configService: ConfigService,
     private prisma: PrismaService,
     private draftStore: RedisDraftService,
+    private questionsService: QuestionsService,
   ) {
     const apiKey =
       this.configService.get<string>('AI_API_KEY') ||
       this.configService.get<string>('OPENAI_API_KEY');
 
-    if (!apiKey) {
-      throw new Error(
-        'AI provider API key is missing. Set AI_API_KEY (or OPENAI_API_KEY) in the environment.',
+    // Without a key the application still starts; see `client()`.
+    this.openai = apiKey
+      ? new OpenAI({
+          apiKey,
+          // Default provider: Groq (OpenAI-compatible endpoint). Overridable
+          // via AI_API_URL to swap to any other compatible host.
+          baseURL:
+            this.configService.get<string>('AI_API_URL') ||
+            'https://api.groq.com/openai/v1',
+          timeout: 35_000,
+          maxRetries: 2,
+        })
+      : null;
+  }
+
+  private client(): OpenAI {
+    if (!this.openai) {
+      throw new ServiceUnavailableException(
+        'La generación con IA no está configurada: falta AI_API_KEY.',
       );
     }
-
-    this.openai = new OpenAI({
-      apiKey,
-      // Default provider: Groq (OpenAI-compatible endpoint). Overridable
-      // via AI_API_URL to swap to any other compatible host.
-      baseURL:
-        this.configService.get<string>('AI_API_URL') ||
-        'https://api.groq.com/openai/v1',
-      timeout: 35_000,
-      maxRetries: 2,
-    });
+    return this.openai;
   }
 
   async extractText(file: Express.Multer.File): Promise<string> {
@@ -196,6 +211,9 @@ export class AiService {
     questions: NormalizedQuestion[];
     source_id: string;
   }> {
+    this.client();
+    await this.questionsService.assertOwnParalelo(paraleloId, userId);
+
     const sourceHash = this.computeSourceHash(
       text,
       amount,
@@ -213,7 +231,7 @@ export class AiService {
         created_at: { gte: since },
       },
       include: {
-        questions: true,
+        questions: { where: ACTIVE_QUESTION },
       },
     });
 
@@ -246,7 +264,9 @@ export class AiService {
       this.configService.get<string>('AI_MODEL') || 'llama-3.3-70b-versatile';
 
     const contextPart =
-      context && context.trim() ? `\nConsideración extra: ${context.trim()}` : '';
+      context && context.trim()
+        ? `\nConsideración extra: ${context.trim()}`
+        : '';
     const prompt = `Genera ${amount} preguntas de opción múltiple para niños de 8-10 años (3ro-5to EGB), nivel ${difficulty}, basadas SOLO en este texto:
 
 """
@@ -387,7 +407,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
       this.configService.get<string>('AI_MODEL') ||
       'llama-3.3-70b-versatile';
 
-    const response = await this.openai.chat.completions.create({
+    const response = await this.client().chat.completions.create({
       model,
       messages,
       max_tokens: opts.maxTokens ?? 200,
@@ -433,7 +453,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
     };
 
     try {
-      return await this.openai.chat.completions.create({
+      return await this.client().chat.completions.create({
         ...baseParams,
         response_format: { type: 'json_object' },
       });
@@ -442,7 +462,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
         this.logger.warn(
           'Provider rejected response_format=json_object — retrying without JSON mode.',
         );
-        return this.openai.chat.completions.create(baseParams);
+        return this.client().chat.completions.create(baseParams);
       }
       throw err;
     }
@@ -527,7 +547,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
     this.logger.warn(
       `Recovered ${matches.length} question(s) from truncated response`,
     );
-    return matches.map((m) => JSON.parse(m[0]));
+    return matches.map((m) => JSON.parse(m[0]) as unknown);
   }
 
   private validateLlmQuestions(raw: unknown[]): NormalizedQuestion[] {
@@ -563,6 +583,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
       if (!trimmed || trimmed.length > MAX_OPCION_LEN) return null;
       opciones.push(trimmed);
     }
+    if (!areDistinct(opciones)) return null;
 
     if (typeof respuestaRaw !== 'number' || !Number.isInteger(respuestaRaw))
       return null;
@@ -574,57 +595,21 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
   async saveQuestions(
     tema: string,
     sourceId: string | null,
-    questions: any[],
+    questions: QuestionDto[],
     userId: string,
     paraleloId?: string,
   ) {
-    try {
-      if (questions.length === 0) {
-        throw new BadRequestException('No hay preguntas para guardar.');
-      }
-
-      // Si existe un sourceId, eliminamos preguntas previas para evitar duplicidad al editar
-      if (sourceId) {
-        await this.prisma.question.deleteMany({
-          where: { source_id: sourceId },
-        });
-      }
-
-      // Guardamos cada pregunta en el banco global de preguntas
-      const savedQuestions = [];
-      for (const q of questions) {
-        const saved = await this.prisma.question.create({
-          data: {
-            teacher_id: userId,
-            paralelo_id: paraleloId || null,
-            source_id: sourceId || null,
-            tema: tema,
-            texto: q.texto,
-            opciones: q.opciones,
-            respuesta_correcta: q.respuesta_correcta,
-          },
-        });
-        savedQuestions.push(saved);
-      }
-
-      // Limpiamos el borrador de Redis si hay un sourceId
-      if (sourceId) {
-        const source = await this.prisma.questionSource.findUnique({
-          where: { id: sourceId },
-        });
-        if (source) {
-          await this.draftStore.clearDraft(userId, source.source_hash);
-        }
-      }
-
-      return { count: savedQuestions.length, questions: savedQuestions };
-    } catch (error) {
-      if (error instanceof BadRequestException) throw error;
-      this.logger.error(
-        'saveQuestions failed',
-        error instanceof Error ? error.stack : String(error),
+    const { replacedSourceHash, ...saved } =
+      await this.questionsService.saveQuestions(
+        tema,
+        sourceId,
+        questions,
+        userId,
+        paraleloId,
       );
-      throw new InternalServerErrorException('Error saving questions to DB');
+    if (replacedSourceHash) {
+      await this.draftStore.clearDraft(userId, replacedSourceHash);
     }
+    return saved;
   }
 }

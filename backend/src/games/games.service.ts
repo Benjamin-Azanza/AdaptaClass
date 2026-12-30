@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
+import {
+  ACTIVE_QUESTION,
+  classroomQuestions,
+} from '../questions/question-rules';
 
 @Injectable()
 export class GamesService {
@@ -26,7 +30,10 @@ export class GamesService {
     const paralelo = await this.prisma.paralelo.findUnique({
       where: { id: student.paralelo_id },
     });
-    return { teacherId: paralelo?.teacher_id ?? null, paraleloId: student.paralelo_id };
+    return {
+      teacherId: paralelo?.teacher_id ?? null,
+      paraleloId: student.paralelo_id,
+    };
   }
 
   /**
@@ -36,10 +43,8 @@ export class GamesService {
    */
   private scopedQuestionWhere(teacherId: string, paraleloId: string | null) {
     return {
-      teacher_id: teacherId,
-      ...(paraleloId
-        ? { OR: [{ paralelo_id: paraleloId }, { paralelo_id: null }] }
-        : {}),
+      ...classroomQuestions(teacherId, paraleloId),
+      ...ACTIVE_QUESTION,
     };
   }
 
@@ -74,7 +79,9 @@ export class GamesService {
     const teacherId = context.teacherId;
     const paraleloId = context.paraleloId;
 
-    const games = await this.prisma.game.findMany({ orderBy: { titulo: 'asc' } });
+    const games = await this.prisma.game.findMany({
+      orderBy: { titulo: 'asc' },
+    });
 
     let questionsCount = 0;
     if (teacherId) {

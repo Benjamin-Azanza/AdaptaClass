@@ -1,5 +1,6 @@
 import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
+import { TeacherMetricsQueryDto } from './dto/teacher-metrics.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -20,10 +21,12 @@ export class DashboardController {
   @Roles(Role.TEACHER)
   async teacherMetrics(
     @Request() req: AuthenticatedRequest,
-    @Query('paraleloId') paraleloId?: string,
+    @Query() query: TeacherMetricsQueryDto,
   ) {
-    const scoped = paraleloId && paraleloId.trim() !== '' ? paraleloId : undefined;
-    return this.dashboardService.getTeacherMetrics(req.user.sub, scoped);
+    return this.dashboardService.getTeacherMetrics(
+      req.user.sub,
+      query.paraleloId,
+    );
   }
 
   /**

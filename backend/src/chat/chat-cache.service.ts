@@ -7,7 +7,6 @@ const TTL_SECONDS = 60 * 60 * 24; // 24h
 
 // Prefix bumped manually when the system prompt or model changes — bumping
 // `v1` to `v2` invalidates every cached response without needing FLUSHDB.
-// See CLAUDE.md "Chatbot" / v2 plan.
 const KEY_PREFIX = 'chat:llm:v1';
 
 @Injectable()

@@ -1,3 +1,4 @@
+import Pusher from 'pusher-js';
 import api from '../../../services/api';
 
 export interface CreateRoomOptions {
@@ -12,6 +13,32 @@ export interface CreateRoomOptions {
   gameQuestionCount?: number;
 }
 
+/** A room question as students see it: without the correct answer. */
+export interface RoomQuestion {
+  index: number;
+  texto: string;
+  opciones: string[];
+}
+
+/** Private channel of a room; the API only signs for its teacher and players. */
+export const roomChannel = (pin: string) => `private-room-${pin}`;
+
+export const createRoomPusher = (key: string, cluster: string) =>
+  new Pusher(key, {
+    cluster,
+    channelAuthorization: {
+      customHandler: ({ socketId, channelName }, callback) => {
+        api
+          .post<{ auth: string }>('/adapta-g/pusher-auth', {
+            socket_id: socketId,
+            channel_name: channelName,
+          })
+          .then((res) => callback(null, res.data))
+          .catch((error: Error) => callback(error, null));
+      },
+    },
+  });
+
 export const adaptaGService = {
   createRoom: (opts: CreateRoomOptions) => api.post('/adapta-g/create', opts),
   
@@ -21,8 +48,8 @@ export const adaptaGService = {
   startMiniGame: (pin: string) =>
     api.post(`/adapta-g/${pin}/start-minigame`),
 
-  miniGameTick: (pin: string, points: number) =>
-    api.post(`/adapta-g/${pin}/minigame-tick`, { points }),
+  miniGameTick: (pin: string, question_id: string, answer: string) =>
+    api.post(`/adapta-g/${pin}/minigame-tick`, { question_id, answer }),
 
   startNextQuestion: (pin: string) => 
     api.post(`/adapta-g/${pin}/start-question`),

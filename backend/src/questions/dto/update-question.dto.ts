@@ -1,17 +1,16 @@
-import { IsOptional, IsString, IsArray, MaxLength } from 'class-validator';
+import { IsOptional } from 'class-validator';
 
+/**
+ * A partial edit. Only the field names are checked here; the service validates
+ * the resulting question with QuestionDto.
+ */
 export class UpdateQuestionDto {
   @IsOptional()
-  @IsString()
-  @MaxLength(500)
   texto?: string;
 
   @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
   opciones?: string[];
 
   @IsOptional()
-  @IsString()
   respuesta_correcta?: string;
 }

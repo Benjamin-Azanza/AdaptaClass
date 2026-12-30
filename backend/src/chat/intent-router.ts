@@ -1,6 +1,6 @@
 // Deterministic intent matcher for the student chatbot.
 //
-// Why this exists (see CLAUDE.md "Chatbot"): we don't want every "¿qué
+// Why this exists: we don't want every "¿qué
 // tareas tengo?" question to spend tokens. The router pattern-matches the
 // 80-90% of predictable questions and routes them to handlers that hit
 // Postgres directly. Only unmatched messages fall back to the optional

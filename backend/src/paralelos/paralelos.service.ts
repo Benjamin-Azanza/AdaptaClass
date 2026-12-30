@@ -121,7 +121,6 @@ export class ParalelosService {
       where: { teacher_id: teacherId },
       include: {
         _count: { select: { students: true } },
-        teacher: { include: { teacher: true } },
       },
       orderBy: { created_at: 'desc' },
     });

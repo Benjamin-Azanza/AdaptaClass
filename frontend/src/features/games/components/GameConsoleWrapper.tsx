@@ -123,6 +123,17 @@ export const GameConsoleWrapper: React.FC<GameConsoleWrapperProps> = ({
     };
   }, []);
 
+  // Live rooms: points the room did not take, kept to send them again.
+  const [unsent, setUnsent] = useState<(() => void)[]>([]);
+  useEffect(() => {
+    const onPointsLost = (e: Event) => {
+      const retry = (e as CustomEvent<() => void>).detail;
+      setUnsent((list) => [...list, retry]);
+    };
+    window.addEventListener('game:pointsLost', onPointsLost);
+    return () => window.removeEventListener('game:pointsLost', onPointsLost);
+  }, []);
+
   // Bank-completion modal. useGameSession fires this once the student has
   // answered every question in the teacher's bank at least once.
   useEffect(() => {
@@ -192,14 +203,8 @@ export const GameConsoleWrapper: React.FC<GameConsoleWrapperProps> = ({
     document.addEventListener('gesturestart', blockGesture, { passive: false } as any);
     document.addEventListener('gesturechange', blockGesture, { passive: false } as any);
 
-    // NOTE: previously this effect overwrote the <meta name="viewport"> with
-    // `maximum-scale=1, user-scalable=no` while the game was running. That
-    // forced the browser back to initial-scale=1 the moment the student
-    // entered any game — overriding whatever browser zoom (Ctrl +/-) they
-    // had applied. Symptom reported by the user: "in Vercel I need to zoom
-    // out to 70% on every page, but the game pages snap back to 100% and
-    // look huge". The touch/gesture handlers above already prevent pinch
-    // zoom on mobile, so leaving the meta tag untouched is safe.
+    // The viewport meta tag is left alone: overriding it undid the browser zoom.
+    // The touch handlers above already block pinch zoom on mobile.
 
     return () => {
       html.style.overflow = origHtmlOverflow;
@@ -1115,6 +1120,21 @@ export const GameConsoleWrapper: React.FC<GameConsoleWrapperProps> = ({
       }}
     >
       <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary-container via-surface to-background opacity-50" />
+
+      {unsent.length > 0 && (
+        <div role="alert" className="absolute bottom-2 z-30 flex items-center gap-2 border-4 border-on-background bg-error-container px-4 py-2 text-sm font-bold">
+          <span>No se guardaron tus puntos.</span>
+          <button
+            onClick={() => {
+              setUnsent([]);
+              unsent.forEach((retry) => retry());
+            }}
+            className="border-2 border-on-background bg-surface px-2 py-1 uppercase"
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
 
       {/* Top action bar */}
       <div className="absolute left-2 top-2 sm:left-4 sm:top-4 z-20 flex gap-2">

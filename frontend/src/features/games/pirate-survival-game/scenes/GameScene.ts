@@ -365,6 +365,7 @@ export class GameScene extends Phaser.Scene {
     const options = [...this.currentQuestion.options];
     const correctOption = options[this.currentQuestion.answer];
     Phaser.Utils.Array.Shuffle(options);
+    this.shownOptions = options;
     this.correctAnswerIndex = options.indexOf(correctOption);
 
     // Dark overlay
@@ -455,7 +456,7 @@ export class GameScene extends Phaser.Scene {
 
     const correct = selectedIndex === this.correctAnswerIndex;
     if (this.currentQuestion && this.currentQuestion.id) {
-      window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: this.currentQuestion.id, correct } }));
+      window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: this.currentQuestion.id, answer: this.shownOptions[selectedIndex], correct } }));
     }
 
     // Highlight result
@@ -967,6 +968,7 @@ export class GameScene extends Phaser.Scene {
     const options = [...this.currentQuestion.options];
     const correctOption = options[this.currentQuestion.answer];
     Phaser.Utils.Array.Shuffle(options);
+    this.shownOptions = options;
     this.correctAnswerIndex = options.indexOf(correctOption);
 
     const bg = this.add.graphics().setDepth(300).setScrollFactor(0);
@@ -1031,7 +1033,7 @@ export class GameScene extends Phaser.Scene {
 
     const correct = selectedIndex === this.correctAnswerIndex;
     if (this.currentQuestion && this.currentQuestion.id) {
-      window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: this.currentQuestion.id, correct } }));
+      window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: this.currentQuestion.id, answer: this.shownOptions[selectedIndex], correct } }));
     }
     btnGfx.clear();
     btnGfx.fillStyle(correct ? 0x166534 : 0x7f1d1d, 0.95);

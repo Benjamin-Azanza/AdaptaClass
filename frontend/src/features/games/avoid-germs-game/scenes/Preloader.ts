@@ -17,8 +17,6 @@ export default class Preloader extends Phaser.Scene
         this.load.setPath('/assets/games/germs/');
 
         this.load.image('background', 'background.png');
-        this.load.image('germ', 'germ.png');
-        this.load.image('ring', 'ring.png');
 
         this.load.setPath('/assets/games/germs/items/');
         this.load.image('item-VIDA', 'VIDA.png');

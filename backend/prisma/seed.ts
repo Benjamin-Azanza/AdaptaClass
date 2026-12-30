@@ -8,6 +8,13 @@ import {
 } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as bcrypt from 'bcrypt';
+import { isLocalDatabaseUrl } from './local-database';
+
+// The accounts created here share a public password.
+if (!isLocalDatabaseUrl(process.env.DATABASE_URL)) {
+  console.error('The seed only runs against a local database.');
+  process.exit(1);
+}
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -19,32 +26,30 @@ async function main() {
 
   // 1. Crear Profesores
   const teacher1 = await prisma.user.upsert({
-    where: { email: 'maria@escuela.edu' },
+    where: { email: 'docente1@escuela.edu' },
     update: {},
     create: {
-      email: 'maria@escuela.edu',
+      email: 'docente1@escuela.edu',
       password_hash: passwordHash,
       role: Role.TEACHER,
       teacher: {
         create: {
-          nombre: 'Maria Garcia',
-          cedula: '1712345678',
+          nombre: 'Docente 1',
         },
       },
     },
   });
 
   const teacher2 = await prisma.user.upsert({
-    where: { email: 'carlos@escuela.edu' },
+    where: { email: 'docente2@escuela.edu' },
     update: {},
     create: {
-      email: 'carlos@escuela.edu',
+      email: 'docente2@escuela.edu',
       password_hash: passwordHash,
       role: Role.TEACHER,
       teacher: {
         create: {
-          nombre: 'Carlos Lopez',
-          cedula: '1798765432',
+          nombre: 'Docente 2',
         },
       },
     },
@@ -86,18 +91,10 @@ async function main() {
   console.log('  2 paralelos creados');
 
   // 3. Crear Estudiantes
-  const studentNames = [
-    'Ana Martinez',
-    'Luis Perez',
-    'Sofia Torres',
-    'Diego Ramirez',
-    'Valentina Suarez',
-    'Mateo Gonzalez',
-    'Camila Herrera',
-    'Sebastian Rojas',
-    'Isabella Castro',
-    'Nicolas Vargas',
-  ];
+  const studentNames = Array.from(
+    { length: 10 },
+    (_, i) => `Estudiante ${i + 1}`,
+  );
 
   const students: string[] = [];
   for (let i = 0; i < studentNames.length; i++) {

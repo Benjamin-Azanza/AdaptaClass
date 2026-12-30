@@ -17,41 +17,35 @@ import { PusherModule } from './pusher/pusher.module';
 import { AdaptaGModule } from './adapta-g/adapta-g.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { CsrfGuard } from './common/security/csrf.guard';
+import { ThrottlingModule } from './common/throttling/throttling.module';
+import { resolve } from 'path';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      // Single .env at repo root shared with the frontend (Vite).
-      // VITE_* vars are ignored by NestJS; backend vars are ignored by Vite.
-      // In production (Vercel) env vars come from the dashboard, not a file.
-      //
-      // Multiple candidate paths because nest-cli.json sets `sourceRoot: src`,
-      // so the compiled file lives at `backend/dist/src/app.module.js` (NOT
-      // `backend/dist/`). The first path that exists wins. Process.cwd()
-      // fallback covers running from `backend/` directly.
-      envFilePath: [
-        require('path').resolve(__dirname, '../../../.env'), // backend/dist/src → repo root
-        require('path').resolve(__dirname, '../../.env'),    // backend/dist or backend/src → repo root (legacy / direct ts-node)
-        require('path').resolve(process.cwd(), '..', '.env'), // cwd=backend → repo root
-      ],
+      // One .env in the repository root, shared with the frontend. This folder
+      // is two levels below it both in `src/` and in the built `dist/`.
+      envFilePath: resolve(__dirname, '../../.env'),
       validationSchema: Joi.object({
         DATABASE_URL: Joi.string().required(),
-        DIRECT_URL: Joi.string().optional(), // Required for Supabase migrations, optional for local dev
+        DIRECT_URL: Joi.string().optional(), // direct connection for migrations
         JWT_SECRET: Joi.string().min(32).required(),
         JWT_EXPIRES_IN: Joi.string().default('7d'),
         PORT: Joi.number().default(3000),
         NODE_ENV: Joi.string()
           .valid('development', 'production', 'test')
           .default('development'),
-        // FRONTEND_URL is required in production for CORS allowlist (see main.ts).
+        // Required in production: it is the CORS allowlist.
         FRONTEND_URL: Joi.string().when('NODE_ENV', {
           is: 'production',
           then: Joi.required(),
           otherwise: Joi.optional(),
         }),
-        OPENAI_API_KEY: Joi.string().optional(), // backwards-compat alias for AI_API_KEY
-        AI_API_KEY: Joi.string().optional(), // preferred name (Groq / OpenAI / any compatible host)
+        // Optional: without a key only question generation and the chat model
+        // are unavailable.
+        AI_API_KEY: Joi.string().empty('').optional(),
+        OPENAI_API_KEY: Joi.string().empty('').optional(), // old name, still read
         AI_API_URL: Joi.string()
           .uri()
           .empty('')
@@ -65,10 +59,15 @@ import { CsrfGuard } from './common/security/csrf.guard';
           .uri({ scheme: ['redis', 'rediss'] })
           .empty('')
           .optional(),
+        PUSHER_APP_ID: Joi.string().empty('').optional(),
+        PUSHER_KEY: Joi.string().empty('').optional(),
+        PUSHER_SECRET: Joi.string().empty('').optional(),
+        PUSHER_CLUSTER: Joi.string().empty('').optional(),
       })
-        // Require at least one AI key so the AiService never starts unauthenticated.
-        .or('AI_API_KEY', 'OPENAI_API_KEY'),
+        // Half a Pusher configuration is a mistake; none disables real time.
+        .and('PUSHER_APP_ID', 'PUSHER_KEY', 'PUSHER_SECRET', 'PUSHER_CLUSTER'),
     }),
+    ThrottlingModule,
     PrismaModule,
     AuthModule,
     ParalelosModule,

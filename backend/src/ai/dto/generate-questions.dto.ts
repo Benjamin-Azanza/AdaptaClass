@@ -1,6 +1,8 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
-  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -12,6 +14,8 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { QuestionDto } from '../../questions/dto/question.dto';
+import { MAX_QUESTIONS } from '../../questions/question-rules';
 
 // Allowed characters regex, using * instead of + to support empty string if sent
 const SAFE_TEXT = /^[\w\sáéíóúÁÉÍÓÚñÑüÜ.,;:¿?¡!()\-'"\n\r]*$/;
@@ -23,12 +27,13 @@ export class GenerateQuestionsDto {
   // LECTURA when missing.
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   tema?: string;
 
   @Transform(({ value }) => parseInt(value, 10))
   @IsInt()
   @Min(1)
-  @Max(30)
+  @Max(MAX_QUESTIONS)
   amount: number;
 
   @IsString()
@@ -38,7 +43,7 @@ export class GenerateQuestionsDto {
   difficulty: string;
 
   @IsOptional()
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     value === '' || value === null || value === undefined ? undefined : value,
   )
   @IsString()
@@ -62,23 +67,12 @@ export class GenerateQuestionsDto {
   force?: boolean;
 }
 
-export class SaveQuestionsItemDto {
-  @IsString()
-  @MaxLength(500)
-  texto: string;
-
-  @IsString({ each: true })
-  opciones: string[];
-
-  @IsString()
-  respuesta_correcta: string;
-}
-
 export class SaveQuestionsDto {
   // Same story as in GenerateQuestionsDto: `tema` is now a legacy tag,
   // the bank is global per teacher.
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   tema?: string;
 
   @IsOptional()
@@ -89,7 +83,10 @@ export class SaveQuestionsDto {
   @IsUUID()
   paralelo_id?: string;
 
+  @IsArray()
+  @ArrayMinSize(1, { message: 'No hay preguntas para guardar.' })
+  @ArrayMaxSize(MAX_QUESTIONS)
   @ValidateNested({ each: true })
-  @Type(() => SaveQuestionsItemDto)
-  questions: SaveQuestionsItemDto[];
+  @Type(() => QuestionDto)
+  questions: QuestionDto[];
 }

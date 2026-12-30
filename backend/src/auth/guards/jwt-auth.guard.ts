@@ -8,6 +8,10 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { ACCESS_COOKIE, parseCookies } from '../../common/security/cookies';
+import type {
+  AuthenticatedRequest,
+  JwtPayload,
+} from '../../common/types/authenticated-request';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -25,10 +29,10 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
+      const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
         secret: this.configService.get<string>('JWT_SECRET'),
       });
-      (request as unknown as { user: unknown }).user = payload;
+      (request as AuthenticatedRequest).user = payload;
     } catch {
       throw new UnauthorizedException('Token inválido o expirado');
     }
@@ -38,8 +42,8 @@ export class JwtAuthGuard implements CanActivate {
 
   /**
    * Source of truth is the httpOnly access_token cookie.
-   * The Authorization: Bearer header is no longer accepted — see
-   * CLAUDE.md "JWT en localStorage" for why.
+   * The Authorization: Bearer header is not accepted: scripts in the page
+   * cannot read an httpOnly cookie.
    */
   private extractToken(request: Request): string | undefined {
     // ACCESS_COOKIE is a module-level constant — object injection false positive.

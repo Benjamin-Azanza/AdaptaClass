@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { NamedThrottlerGuard } from '../common/throttling/named-throttler.guard';
+import type { AuthenticatedRequest } from '../common/types/authenticated-request';
 
 /**
  * Throttles `POST /chat/ask` per authenticated user (not IP) — same
@@ -10,12 +11,15 @@ import { ThrottlerGuard } from '@nestjs/throttler';
  * while the general bucket has headroom.
  */
 @Injectable()
-export class ChatThrottlerGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, any>): Promise<string> {
-    const userId = req?.user?.sub;
+export class ChatThrottlerGuard extends NamedThrottlerGuard {
+  protected readonly names = ['chat-ask'];
+
+  protected getTracker(req: Record<string, any>): Promise<string> {
+    const { user, ip } = req as Partial<AuthenticatedRequest>;
+    const userId = user?.sub;
     if (typeof userId === 'string' && userId.length > 0) {
-      return `user:${userId}`;
+      return Promise.resolve(`user:${userId}`);
     }
-    return `ip:${req?.ip ?? 'unknown'}`;
+    return Promise.resolve(`ip:${ip ?? 'unknown'}`);
   }
 }

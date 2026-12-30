@@ -73,7 +73,7 @@ export class RedisDraftService implements OnModuleDestroy {
     try {
       const raw = await this.client.get(key);
       if (!raw) return null;
-      const parsed = JSON.parse(raw);
+      const parsed = JSON.parse(raw) as Partial<DraftPayload> | null;
       if (
         parsed &&
         Array.isArray(parsed.questions) &&

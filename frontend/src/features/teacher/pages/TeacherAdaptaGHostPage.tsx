@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Pusher from 'pusher-js';
 import { TeacherShell } from '../components/TeacherShell';
-import { adaptaGService } from '../../games/services/adapta-g.service';
+import {
+  adaptaGService,
+  createRoomPusher,
+  roomChannel,
+  type RoomQuestion,
+} from '../../games/services/adapta-g.service';
+import { getApiErrorMessage } from '../../../lib/httpErrors';
 
 interface Player {
   id: string;
@@ -18,7 +23,7 @@ export function TeacherAdaptaGHostPage() {
   const [gameState, setGameState] = useState<'LOBBY' | 'MINIGAME' | 'PLAYING' | 'FINISHED'>('LOBBY');
   const [mode, setMode] = useState<'NORMAL' | 'DINERO'>('NORMAL');
   const [hasMinigame, setHasMinigame] = useState(false);
-  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
+  const [currentQuestion, setCurrentQuestion] = useState<RoomQuestion | null>(null);
   const [totalAnswered, setTotalAnswered] = useState(0);
   const [ranking, setRanking] = useState<Player[]>([]);
   const [loadingAction, setLoadingAction] = useState(false);
@@ -26,32 +31,35 @@ export function TeacherAdaptaGHostPage() {
   // Minigame state
   const [miniGameTimeLeft, setMiniGameTimeLeft] = useState<number | null>(null);
 
+  const [error, setError] = useState<string | null>(null);
+  // Changing it runs the effect again, which reloads the room.
+  const [reload, setReload] = useState(0);
+
   useEffect(() => {
     const key = import.meta.env.VITE_PUSHER_KEY;
     const cluster = import.meta.env.VITE_PUSHER_CLUSTER;
-    if (!key || !cluster) return;
+    if (!key || !cluster || !pin) return;
 
-    if (pin) {
-      adaptaGService.getRoomState(pin).then(res => {
-        if (res.data) {
-          setPlayers(res.data.players || {});
-          setGameState(res.data.state);
-          setMode(res.data.mode || 'NORMAL');
-          setHasMinigame(!!res.data.miniGameRoute);
-          if (res.data.currentQuestion) setCurrentQuestion(res.data.currentQuestion);
-          setTotalAnswered(res.data.answeredBy?.length || 0);
+    adaptaGService.getRoomState(pin).then(res => {
+      setError(null);
+      if (res.data) {
+        setPlayers(res.data.players || {});
+        setGameState(res.data.state);
+        setMode(res.data.mode || 'NORMAL');
+        setHasMinigame(!!res.data.miniGameRoute);
+        if (res.data.currentQuestion) setCurrentQuestion(res.data.currentQuestion);
+        setTotalAnswered(res.data.answeredBy?.length || 0);
 
-          if (res.data.state === 'MINIGAME' && res.data.miniGameStartedAt) {
-            const elapsed = Math.floor((Date.now() - res.data.miniGameStartedAt) / 1000);
-            const remaining = Math.max(0, (res.data.miniGameDuration || 60) - elapsed);
-            setMiniGameTimeLeft(remaining);
-          }
+        if (res.data.state === 'MINIGAME' && res.data.miniGameStartedAt) {
+          const elapsed = Math.floor((Date.now() - res.data.miniGameStartedAt) / 1000);
+          const remaining = Math.max(0, (res.data.miniGameDuration || 60) - elapsed);
+          setMiniGameTimeLeft(remaining);
         }
-      }).catch(err => console.error('Error fetching room state:', err));
-    }
-    
-    const pusher = new Pusher(key, { cluster });
-    const channel = pusher.subscribe(`room-${pin}`);
+      }
+    }).catch(err => setError(getApiErrorMessage(err, 'No se pudo cargar la sala.')));
+
+    const pusher = createRoomPusher(key, cluster);
+    const channel = pusher.subscribe(roomChannel(pin));
 
     channel.bind('player-joined', (data: { id: string, name: string }) => {
       setPlayers(prev => ({ ...prev, [data.id]: { id: data.id, name: data.name, score: 0, money: 0 } }));
@@ -78,7 +86,7 @@ export function TeacherAdaptaGHostPage() {
       });
     });
 
-    channel.bind('new-question', (data: any) => {
+    channel.bind('new-question', (data: RoomQuestion) => {
       setGameState('PLAYING');
       setCurrentQuestion(data);
       setTotalAnswered(0);
@@ -99,9 +107,10 @@ export function TeacherAdaptaGHostPage() {
 
     return () => {
       channel.unbind_all();
-      pusher.unsubscribe(`room-${pin}`);
+      pusher.unsubscribe(roomChannel(pin));
+      pusher.disconnect();
     };
-  }, [pin]);
+  }, [pin, reload]);
 
   // Minigame Timer
   useEffect(() => {
@@ -114,10 +123,11 @@ export function TeacherAdaptaGHostPage() {
   const handleStartMinigame = async () => {
     if (!pin) return;
     setLoadingAction(true);
+    setError(null);
     try {
       await adaptaGService.startMiniGame(pin);
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudo continuar. Inténtalo de nuevo.'));
     } finally {
       setLoadingAction(false);
     }
@@ -126,10 +136,11 @@ export function TeacherAdaptaGHostPage() {
   const handleStartQuestions = async () => {
     if (!pin) return;
     setLoadingAction(true);
+    setError(null);
     try {
       await adaptaGService.startNextQuestion(pin);
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No se pudo continuar. Inténtalo de nuevo.'));
     } finally {
       setLoadingAction(false);
     }
@@ -144,7 +155,15 @@ export function TeacherAdaptaGHostPage() {
   return (
     <TeacherShell title={`Adapta - G (PIN: ${pin})`}>
       <div className="flex min-h-[60vh] flex-col items-center justify-center">
-        
+        {error && (
+          <div role="alert" className="mb-md border-4 border-on-background bg-error-container p-md text-center font-bold">
+            <p>{error}</p>
+            <button onClick={() => setReload((n) => n + 1)} className="mt-sm border-2 border-on-background bg-surface px-md py-xs uppercase">
+              Actualizar sala
+            </button>
+          </div>
+        )}
+
         {/* LOBBY */}
         {gameState === 'LOBBY' && (
           <div className="space-y-lg text-center">

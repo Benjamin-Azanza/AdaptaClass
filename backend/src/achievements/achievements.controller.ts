@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '@prisma/client';
+import type { AuthenticatedRequest } from '../common/types/authenticated-request';
 
 @Controller('achievements')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -12,7 +13,7 @@ export class AchievementsController {
 
   @Get('my')
   @Roles(Role.STUDENT)
-  async getMyAchievements(@Request() req: any) {
+  async getMyAchievements(@Request() req: AuthenticatedRequest) {
     return this.achievementsService.getMyAchievements(req.user.sub);
   }
 }

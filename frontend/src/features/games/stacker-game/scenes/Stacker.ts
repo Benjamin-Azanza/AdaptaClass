@@ -406,7 +406,7 @@ export class StackerGame extends Phaser.Scene {
 
                 const correct = i === correctIdx;
                 if (qData && qData.id) {
-                    window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: qData.id, correct } }));
+                    window.dispatchEvent(new CustomEvent('game:answer', { detail: { question_id: qData.id, answer: options[i], correct } }));
                 }
                 btnGfx.clear();
                 btnGfx.fillStyle(correct ? 0x166534 : 0x7f1d1d, 0.95);

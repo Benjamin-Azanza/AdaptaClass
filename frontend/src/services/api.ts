@@ -4,10 +4,7 @@ import { CSRF_COOKIE, CSRF_HEADER, getCookie } from '../lib/cookies';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const api = axios.create({
-  // In production (Vercel) frontend and backend share the same domain,
-  // so '/api' routes correctly via vercel.json. In local dev the Vite
-  // proxy forwards /api → localhost:3000. Either way the browser treats
-  // requests as same-origin so the httpOnly auth cookie is sent.
+  // "/api" goes through the Vite proxy in development.
   baseURL: import.meta.env.VITE_API_URL ?? '/api',
   headers: {
     'Content-Type': 'application/json',
@@ -44,9 +41,9 @@ api.interceptors.response.use(
     if (axios.isAxiosError(error) && error.response?.status === 401) {
       // Cookie session is gone — clear the cached user snapshot and
       // bounce to login, but only from protected pages. Public pages
-      // (landing, credits, register) are fine without a session.
+      // (landing, register) are fine without a session.
       localStorage.removeItem('user');
-      const publicPaths = ['/', '/creditos', '/login', '/register'];
+      const publicPaths = ['/', '/login', '/register'];
       if (!publicPaths.includes(window.location.pathname)) {
         window.location.href = '/login';
       }

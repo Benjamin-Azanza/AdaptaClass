@@ -5,7 +5,6 @@ export interface RegisterPayload {
   nombre: string;
   email: string;
   password: string;
-  isDocente?: boolean;
 }
 
 export interface LoginPayload {

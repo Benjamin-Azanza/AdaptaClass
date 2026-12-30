@@ -8,7 +8,7 @@ import Redis from 'ioredis';
  * decides the message can't be answered deterministically, so guarding
  * the controller would also block free deterministic replies.
  *
- * Why two limits? See CLAUDE.md / v2 plan: the general 20/min is for
+ * Why two limits? The general 20/min is for
  * server load; this 3/min is for the token budget. Cheap deterministic
  * answers shouldn't count against the expensive LLM allowance.
  *

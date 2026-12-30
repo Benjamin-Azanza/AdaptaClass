@@ -8,6 +8,7 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
+import { JoinThrottlerGuard } from './join-throttler.guard';
 import { ParalelosService } from './paralelos.service';
 import { CreateParaleloDto, JoinParaleloDto } from './dto/paralelos.dto';
 import { UpdateChatbotConfigDto } from '../chat/dto/update-chatbot-config.dto';
@@ -32,6 +33,7 @@ export class ParalelosController {
   }
 
   @Post('join')
+  @UseGuards(JoinThrottlerGuard)
   @Roles(Role.STUDENT)
   async join(
     @Body() dto: JoinParaleloDto,
@@ -61,6 +63,7 @@ export class ParalelosController {
   }
 
   @Get(':id/ranking')
+  @Roles(Role.TEACHER, Role.STUDENT)
   async getRanking(
     @Param('id') id: string,
     @Request() req: AuthenticatedRequest,
