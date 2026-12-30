@@ -17,7 +17,9 @@ export async function createTestApp() {
     .compile();
   const app: INestApplication<App> = moduleRef.createNestApplication();
   configureApp(app);
-  await app.init();
+  // Without an open port, Supertest opens and closes the server on every request,
+  // which resets the other requests a test sends at the same time.
+  await app.listen(0, '127.0.0.1');
   return { app, prisma: app.get(PrismaService), pusher };
 }
 
