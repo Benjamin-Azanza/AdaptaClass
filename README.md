@@ -7,8 +7,12 @@ responden jugando.
 
 ## Estado
 
-Proyecto académico entregado. No está desplegado. No se ha comprobado que se
-haya usado después de la entrega.
+Proyecto de aprendizaje-servicio desarrollado en un equipo de tres personas. Mi
+trabajo se centró principalmente en el backend; además, estuve a cargo del
+diseño UX y de la primera versión del frontend.
+
+Entregado. No está desplegado. No se ha comprobado que se haya usado después de
+la entrega.
 
 ## Qué hace
 
@@ -91,8 +95,3 @@ Opcional, en `.env` (ver [.env.example](.env.example)):
 
 `node scripts/verify.mjs` instala, revisa lint y tipos, compila y ejecuta las
 pruebas con una base desechable en Docker.
-
-## Mi rol
-
-Proyecto de aprendizaje-servicio en un equipo de 4. Fui el desarrollador
-principal del backend.
