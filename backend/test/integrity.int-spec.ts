@@ -393,6 +393,26 @@ describe('scores cannot be made up', () => {
     });
   });
 
+  it('shows evening answers on the school day they were given', async () => {
+    const session = await ctx.prisma.gameSession.create({
+      data: { student_id: ids.student, game_id: ids.game },
+    });
+    await ctx.prisma.questionAttempt.create({
+      data: {
+        student_id: ids.student,
+        question_id: ids.question,
+        game_session_id: session.id,
+        correcta: true,
+        // 21:00 on June 1st in Ecuador.
+        answered_at: new Date('2026-06-02T02:00:00Z'),
+      },
+    });
+
+    const res = await teacher.get('/api/dashboard/teacher').expect(200);
+
+    expect(res.body).toMatchObject({ evolucion: [{ fecha: '2026-06-01' }] });
+  });
+
   describe('other limits', () => {
     it('rejects a mission deadline that is not a date', async () => {
       await teacher

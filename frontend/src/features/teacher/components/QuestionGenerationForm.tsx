@@ -56,7 +56,7 @@ export function QuestionGenerationForm({ onSubmit, isLoading, paralelos = [], ex
         <input
           className="sr-only"
           type="file"
-          accept=".pdf,.doc,.docx,.txt"
+          accept=".pdf,.docx,.txt"
           onChange={(event) => setUploadedFile(event.target.files?.[0] ?? null)}
         />
       </label>

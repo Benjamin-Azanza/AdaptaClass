@@ -300,6 +300,22 @@ describe('question bank', () => {
       expect(llm).toHaveBeenCalledTimes(2);
     });
 
+    it.each([
+      ['a document without text', 'escaneado.txt', 'text/plain', ' \n 1 \n'],
+      ['an old .doc', 'viejo.doc', 'application/msword', 'x'],
+    ])('rejects %s before asking the AI', async (_, filename, type, body) => {
+      const llm = answerWith([]);
+
+      await owner.client
+        .post('/api/ai/generate-questions')
+        .field('amount', '2')
+        .field('difficulty', 'Basico')
+        .attach('file', Buffer.from(body), { filename, contentType: type })
+        .expect(400);
+
+      expect(llm).not.toHaveBeenCalled();
+    });
+
     it('does not generate for the classroom of another teacher', async () => {
       const other = await createOwner();
       const llm = answerWith([]);

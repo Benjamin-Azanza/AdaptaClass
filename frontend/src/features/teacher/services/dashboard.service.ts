@@ -25,7 +25,7 @@ export interface TemaRow {
 }
 
 export interface EvolucionRow {
-  fecha: string; // YYYY-MM-DD (UTC)
+  fecha: string; // YYYY-MM-DD in Ecuador
   total: number;
   correctas: number;
   accuracy: number; // 0–100
@@ -73,7 +73,7 @@ export interface AdminTotals {
 }
 
 export interface CrecimientoRow {
-  periodo: string; // YYYY-MM (UTC)
+  periodo: string; // YYYY-MM in Ecuador
   estudiantes: number; // cumulative
   profesores: number; // cumulative
   nuevosEstudiantes: number;
@@ -81,7 +81,7 @@ export interface CrecimientoRow {
 }
 
 export interface ActividadRow {
-  periodo: string; // YYYY-MM (UTC)
+  periodo: string; // YYYY-MM in Ecuador
   sesiones: number;
 }
 

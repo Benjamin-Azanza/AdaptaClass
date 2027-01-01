@@ -32,7 +32,6 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_MIMETYPES = new Set([
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/msword',
   'text/plain',
 ]);
 
@@ -52,7 +51,7 @@ export class AiController {
         if (!ALLOWED_MIMETYPES.has(file.mimetype)) {
           cb(
             new BadRequestException(
-              'Unsupported file type. Allowed: PDF, DOCX, DOC, TXT.',
+              'Unsupported file type. Allowed: PDF, DOCX, TXT.',
             ),
             false,
           );

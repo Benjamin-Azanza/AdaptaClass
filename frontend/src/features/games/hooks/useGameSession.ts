@@ -275,6 +275,8 @@ export function useGameSession(buildGame: BuildGame) {
         }
       }
 
+      // The student may have left while the session was being created.
+      if (cancelled || !gameRef.current) return;
       const instance = buildGameRef.current(gameRef.current, questions);
       instance.registry.set(REGISTRY_KEY, questions);
       phaserGame.current = instance;

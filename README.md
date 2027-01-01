@@ -110,7 +110,7 @@ principal del backend.
 - El navegador recibe las respuestas correctas de los minijuegos: un estudiante
   con conocimientos técnicos puede verlas.
 - La cola de las salas en vivo funciona con una sola instancia del backend.
-- 49 archivos de juegos no tienen revisión de tipos.
+- 48 archivos de juegos no tienen revisión de tipos.
 - Las imágenes, sonidos y fuentes no tienen licencia libre.
 - No hay forma de dar de alta docentes desde la aplicación; salen del seed.
 - Una pestaña abierta en un juego suma tiempo aunque nadie juegue.
@@ -121,8 +121,7 @@ principal del backend.
 - Sin Redis, los límites de uso se cuentan en memoria; si Redis falla, dejan pasar.
 - El frontend no tiene pruebas automáticas.
 - No se han probado con servicios reales Pusher, Redis ni el proveedor de IA en
-  la última revisión. En un navegador solo se recorrió el flujo principal, y el
-  flujo de integración continua no se ha ejecutado en GitHub.
+  la última revisión. En un navegador solo se recorrió el flujo principal.
 
 ## Código y archivos de terceros
 

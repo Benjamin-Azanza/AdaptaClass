@@ -4,7 +4,7 @@ const MESES = [
 ];
 
 // 'YYYY-MM' → 'Mmm AA' (e.g. '2026-06' → 'Jun 26'). String-sliced, never
-// parsed as a Date, so the UTC month the backend bucketed by stays intact.
+// parsed as a Date, so the month the backend bucketed by stays intact.
 export function formatMonth(periodo: string): string {
   const [year = '', month = ''] = periodo.split('-');
   const idx = Number(month) - 1;

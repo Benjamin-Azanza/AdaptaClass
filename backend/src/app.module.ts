@@ -10,6 +10,7 @@ import { MissionsModule } from './missions/missions.module';
 import { GameSessionsModule } from './game-sessions/game-sessions.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AiModule } from './ai/ai.module';
+import { DEFAULT_AI_MODEL } from './ai/ai.service';
 import { QuestionsModule } from './questions/questions.module';
 import { AchievementsModule } from './achievements/achievements.module';
 import { ChatModule } from './chat/chat.module';
@@ -51,7 +52,7 @@ import { resolve } from 'path';
           .empty('')
           .optional()
           .default('https://api.groq.com/openai/v1'),
-        AI_MODEL: Joi.string().default('llama-3.3-70b-versatile'), // Override to swap models without code changes
+        AI_MODEL: Joi.string().default(DEFAULT_AI_MODEL), // Override to swap models without code changes
         // Optional — when set, the AI flow persists question drafts between
         // /generate-questions and /save-questions for 30 min. Missing is fine
         // (drafts just won't survive a tab reload).

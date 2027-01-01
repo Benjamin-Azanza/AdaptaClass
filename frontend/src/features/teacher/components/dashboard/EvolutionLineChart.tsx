@@ -11,7 +11,7 @@ import type { EvolucionRow } from '../../services/dashboard.service';
 import { INK, type RechartsTooltipProps } from '../../../../lib/charts/chartTheme';
 import { EmptyChart, TooltipShell } from '../../../../lib/charts/chartUi';
 
-// YYYY-MM-DD → DD/MM. Slicing keeps it in the UTC calendar day the backend
+// YYYY-MM-DD → DD/MM. Slicing keeps it in the school day the backend
 // bucketed by (no Date parsing → no TZ drift).
 function shortDate(fecha: string): string {
   const [, m, d] = fecha.split('-');

@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { schoolDay } from '../common/school-day';
 import { PrismaService } from '../prisma/prisma.service';
 import { ACTIVE_QUESTION } from '../questions/question-rules';
 
@@ -114,12 +115,10 @@ export class DashboardService {
       // Weakest topic first — that's what the teacher needs to reinforce.
       .sort((a, b) => a.accuracy - b.accuracy);
 
-    // ── B. Evolución de la clase (por día, fechas en UTC) ──────────────
-    // Calendar buckets use the UTC date string per the project's TZ rule
-    // (Ecuador is UTC-5; local-midnight bucketing would smear days).
+    // ── B. Evolución de la clase (por día escolar) ─────────────────────
     const dayMap = new Map<string, { total: number; correct: number }>();
     for (const a of attempts) {
-      const day = a.answered_at.toISOString().slice(0, 10);
+      const day = schoolDay(a.answered_at);
       const row = dayMap.get(day) ?? { total: 0, correct: 0 };
       row.total += 1;
       if (a.correcta) row.correct += 1;
@@ -244,14 +243,14 @@ export class DashboardService {
       ]);
 
     // ── A. Crecimiento y adopción (cumulative por mes, segmentado) ──────
-    // Buckets by UTC month; ADMIN accounts are excluded from the curve.
+    // Buckets by month in Ecuador; ADMIN accounts are excluded from the curve.
     const monthMap = new Map<
       string,
       { estudiantes: number; profesores: number }
     >();
     for (const u of users) {
       if (u.role === 'ADMIN') continue;
-      const month = u.created_at.toISOString().slice(0, 7); // YYYY-MM
+      const month = schoolDay(u.created_at).slice(0, 7); // YYYY-MM
       const row = monthMap.get(month) ?? { estudiantes: 0, profesores: 0 };
       if (u.role === 'STUDENT') row.estudiantes += 1;
       else if (u.role === 'TEACHER') row.profesores += 1;
@@ -281,7 +280,7 @@ export class DashboardService {
     const gameMap = new Map<string, { minutos: number; sesiones: number }>();
     let totalMinutes = 0;
     for (const s of sessions) {
-      const month = s.started_at.toISOString().slice(0, 7);
+      const month = schoolDay(s.started_at).slice(0, 7);
       actMap.set(month, (actMap.get(month) ?? 0) + 1);
 
       const min = Number(s.minutos_jugados) || 0;

@@ -41,6 +41,10 @@ type NormalizedQuestion = {
 
 const CACHE_FRESHNESS_DAYS = 7;
 
+export const DEFAULT_AI_MODEL = 'openai/gpt-oss-120b';
+/** Extra output for models that think first: thinking counts as output. */
+const REASONING_TOKENS = 1000;
+
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
@@ -80,6 +84,18 @@ export class AiService {
     return this.openai;
   }
 
+  private modelParams(maxTokens: number) {
+    const model =
+      this.configService.get<string>('AI_MODEL') || DEFAULT_AI_MODEL;
+    return model.startsWith('openai/gpt-oss')
+      ? {
+          model,
+          max_tokens: maxTokens + REASONING_TOKENS,
+          reasoning_effort: 'low' as const,
+        }
+      : { model, max_tokens: maxTokens };
+  }
+
   async extractText(file: Express.Multer.File): Promise<string> {
     if (!file) {
       throw new BadRequestException('No file provided');
@@ -97,8 +113,7 @@ export class AiService {
         rawText = result.text;
       } else if (
         file.mimetype ===
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-        file.mimetype === 'application/msword'
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
       ) {
         const result = await mammoth.extractRawText({ buffer: file.buffer });
         rawText = result.value;
@@ -111,6 +126,12 @@ export class AiService {
       }
 
       const cleaned = this.cleanText(rawText);
+      // Without text the model would make the questions up.
+      if (!cleaned) {
+        throw new BadRequestException(
+          'El archivo no tiene texto que se pueda leer. Si es un PDF escaneado, sube una versión con texto.',
+        );
+      }
       this.logger.debug(
         `extractText — rawChars=${rawText.length} cleanedWords=${cleaned.split(/\s+/).length}`,
       );
@@ -260,9 +281,6 @@ export class AiService {
       };
     }
 
-    const model =
-      this.configService.get<string>('AI_MODEL') || 'llama-3.3-70b-versatile';
-
     const contextPart =
       context && context.trim()
         ? `\nConsideración extra: ${context.trim()}`
@@ -285,16 +303,12 @@ Devuelve SOLO este JSON (sin markdown, sin texto extra):
 respuestaCorrecta = índice 0-3 de la opción correcta.`;
 
     this.logger.debug(
-      `generateQuestions — model=${model} amount=${amount} textWords=${text.split(/\s+/).length}`,
+      `generateQuestions — amount=${amount} textWords=${text.split(/\s+/).length}`,
     );
 
     const startedAt = Date.now();
     try {
-      const response = await this.callLlmWithJsonModeFallback(
-        model,
-        prompt,
-        amount,
-      );
+      const response = await this.callLlmWithJsonModeFallback(prompt, amount);
       const latencyMs = Date.now() - startedAt;
       const choice = response.choices[0];
       const usage = response.usage;
@@ -394,7 +408,7 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
    */
   async chatCompletion(
     messages: ChatCompletionMessageParam[],
-    opts: { maxTokens?: number; model?: string } = {},
+    opts: { maxTokens?: number } = {},
   ): Promise<{
     text: string;
     promptTokens?: number;
@@ -402,15 +416,9 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
     totalTokens?: number;
     finishReason?: string | null;
   }> {
-    const model =
-      opts.model ||
-      this.configService.get<string>('AI_MODEL') ||
-      'llama-3.3-70b-versatile';
-
     const response = await this.client().chat.completions.create({
-      model,
+      ...this.modelParams(opts.maxTokens ?? 200),
       messages,
-      max_tokens: opts.maxTokens ?? 200,
       temperature: 0.5,
       top_p: 0.9,
     });
@@ -436,7 +444,6 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
   }
 
   private async callLlmWithJsonModeFallback(
-    model: string,
     prompt: string,
     amount: number,
   ): Promise<ChatCompletion> {
@@ -445,9 +452,8 @@ respuestaCorrecta = índice 0-3 de la opción correcta.`;
     // on free tiers (lower TPM ceiling) than on Groq specifically, but
     // it's a fine default in either case.
     const baseParams: ChatCompletionCreateParamsNonStreaming = {
-      model,
+      ...this.modelParams(300 + amount * 130),
       messages: [{ role: 'user', content: prompt }],
-      max_tokens: 300 + amount * 130,
       temperature: 0.4,
       top_p: 0.9,
     };
