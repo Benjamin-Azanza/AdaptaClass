@@ -96,35 +96,3 @@ pruebas con una base desechable en Docker.
 
 Proyecto de aprendizaje-servicio en un equipo de 4. Fui el desarrollador
 principal del backend.
-
-## Cómo usé la IA para programarlo
-
-[Benjamin: completar]
-
-1. ¿Para qué tareas usaste IA y con qué herramientas?
-2. ¿Qué revisaste o corregiste tú de lo que propuso, y cómo lo comprobaste?
-3. ¿Qué salió mal al usarla y qué harías distinto?
-
-## Límites conocidos
-
-- El navegador recibe las respuestas correctas de los minijuegos: un estudiante
-  con conocimientos técnicos puede verlas.
-- La cola de las salas en vivo funciona con una sola instancia del backend.
-- 48 archivos de juegos no tienen revisión de tipos.
-- Las imágenes, sonidos y fuentes no tienen licencia libre.
-- No hay forma de dar de alta docentes desde la aplicación; salen del seed.
-- Una pestaña abierta en un juego suma tiempo aunque nadie juegue.
-- El panel del docente y el asistente cuentan también las sesiones sin actividad.
-- En una sala, si falla el guardado y el docente avanza antes del reintento, la
-  respuesta queda registrada sin puntos.
-- El minijuego de Adapta-G no avisa si no puede cargar sus preguntas.
-- Sin Redis, los límites de uso se cuentan en memoria; si Redis falla, dejan pasar.
-- El frontend no tiene pruebas automáticas.
-- No se han probado con servicios reales Pusher, Redis ni el proveedor de IA en
-  la última revisión. En un navegador solo se recorrió el flujo principal.
-
-## Código y archivos de terceros
-
-Varios minijuegos se adaptaron de los ejemplos de Phaser (código MIT). Las
-imágenes, sonidos y fuentes no tienen licencia libre. Ver
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

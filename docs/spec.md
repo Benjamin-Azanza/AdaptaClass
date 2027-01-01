@@ -84,4 +84,3 @@ jugando.
 - Se ejecuta en local, con una sola instancia del backend. No está desplegado.
 - Dar de alta docentes desde la aplicación, recuperar contraseñas y verificar
   correos no están incluidos.
-- Los límites conocidos están en el [README](../README.md#límites-conocidos).
